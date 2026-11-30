@@ -52,4 +52,4 @@ To check the built elements by hand, run `npm run build:elements` then `npm run 
 - npm enforces peer dependencies, unlike the Yarn 1 setup this project used before. When bumping `vite`, bump `@vitejs/plugin-vue` to a version that supports it.
 - `elements/` and `dist/` are build output and git-ignored; `elements/` is synced manually into the `practiceweb-calculators/elements/` folder of the Horizon project.
 - Prettier style: no semicolons, single quotes, 2-space indent, width 100, no trailing commas (not consistently applied to existing components).
-- The backend accepts any `date` key without error and falls back to a default year, so a wrong or stale key gives plausible-looking but wrong results rather than an error.
+- Date keys aren't validated by the backend, by design: it builds each calculation's config by merging JSON files by date and region, so any key resolves to a config. An unrecognised key is not an error condition, and component code shouldn't treat it as one.
