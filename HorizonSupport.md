@@ -11,11 +11,15 @@ This will write a folder for each supported calculator to the elements folder. T
 ```
 {calculator}
   - {calculator}.umd.js
+  - {calculator}.iife.js
 ```
-where {calculator} is the internal name for the calculator, and the file registers the `pwcalculator-{calculator}` tag when loaded.
+where {calculator} is the internal name for the calculator. Both files register the `pwcalculator-{calculator}` tag when loaded; load one or the other, not both.
+
+- `{calculator}.umd.js` is what the plugin currently loads. If a page has an AMD loader (e.g. RequireJS), UMD hands itself to that loader instead of running, so the element may never register.
+- `{calculator}.iife.js` is a plain script that always runs. It's the recommended file to switch the plugin to.
 A developer should be able to sync the whole `elements/` folder with the `elements/` folder in the `practiceweb-calculators/elements/` folder.
 
-Earlier builds also produced `favicon.ico`, `{calculator}.js` and `{calculator}.umd.cjs`. Horizon only uses the `.umd.js` file, so these are no longer generated and can be removed from Horizon.
+Earlier builds also produced `favicon.ico`, `{calculator}.js` and `{calculator}.umd.cjs`. Horizon never used these, so they are no longer generated and can be removed from Horizon.
 
 On the Horizon side we assume that the component name matches the name used in the Horizon shortcode. It will then load the javascript and render the component tag.
 
@@ -81,4 +85,4 @@ For more info see
 
 **Checking the built elements**
 
-`demo/index.html` loads the built bundles the same way Horizon does. Run `npm run build:elements` and `npm run dev`, then open `/demo/`. Add `?api=<service root>` to use a different backend and `?calc=payslip` to load a single calculator.
+`demo/index.html` loads the built bundles the same way Horizon does. Run `npm run build:elements` and `npm run dev`, then open `/demo/`. Add `?api=<service root>` to use a different backend, `?calc=payslip` to load a single calculator and `?format=iife` to load the IIFE files instead of UMD.

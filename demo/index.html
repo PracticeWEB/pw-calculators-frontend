@@ -15,6 +15,7 @@
         api=<url>        service root (default http://localhost:8080)
         calc=<names>     comma-separated calculators to show (default: all)
                          e.g. ?calc=payslip loads only the payslip bundle
+        format=<fmt>     umd (default, what Horizon loads) or iife
     -->
     <style>
       body {
@@ -56,6 +57,7 @@
       const params = new URLSearchParams(location.search)
       const api = params.get('api') || 'http://localhost:8080'
       const only = params.get('calc')?.split(',').filter(Boolean)
+      const format = params.get('format') === 'iife' ? 'iife' : 'umd'
 
       // Each scenario renders one element. optionData is passed through
       // JSON.stringify into the option-data attribute, as Horizon does.
@@ -98,7 +100,7 @@
       ].filter((s) => !only || only.includes(s.calc))
 
       document.getElementById('config').textContent =
-        `Service root: ${api}` + (only ? ` · Showing: ${only.join(', ')}` : '')
+        `Service root: ${api} · Format: ${format}` + (only ? ` · Showing: ${only.join(', ')}` : '')
 
       const main = document.getElementById('calculators')
       for (const { calc, label, optionData } of scenarios) {
@@ -117,7 +119,7 @@
       // Elements created above upgrade when their bundle registers the tag.
       for (const calc of new Set(scenarios.map((s) => s.calc))) {
         const script = document.createElement('script')
-        script.src = `/elements/${calc}/${calc}.umd.js`
+        script.src = `/elements/${calc}/${calc}.${format}.js`
         script.onerror = () => {
           const error = document.createElement('p')
           error.className = 'error'
