@@ -217,11 +217,17 @@
           </label>
         </div>
       </fieldset>
-      <button type="submit" class="pw-calc-button btn et_pb_button" part="pwcalculator-button">
+      <button
+        type="submit"
+        class="pw-calc-button btn et_pb_button"
+        part="pwcalculator-button"
+        :disabled="busy"
+      >
         Calculate
       </button>
     </form>
-    <div class="pw-calc-output pw-calc-output__width pw-calc-output--tabs" v-if="submitted">
+    <calculator-error class="pw-calc-output__width" v-if="failed" />
+    <div class="pw-calc-output pw-calc-output__width pw-calc-output--tabs" v-else-if="submitted">
       <p class="pw-calc-output__description">
         Results based on <strong>{{ submitted.period }}</strong> Gross pay of
         <span>{{ currencyFormatter(submitted.grossPay) }}</span>
@@ -323,7 +329,9 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import currencyFormatter from '@/composables/CurrencyFormatter'
+import { hasNumbers, useCalculatorRequest } from '@/composables/CalculatorRequest'
 import { chooseDate, useDateOptions } from '@/composables/DateOptions'
+import CalculatorError from './CalculatorError.vue'
 // @ts-expect-error vue3-tabs-component ships typings but its package exports don't expose them.
 import { Tab, Tabs } from 'vue3-tabs-component'
 
@@ -458,6 +466,14 @@ const output = ref<payslipOutput>({
   month: emptyPeriod(),
   week: emptyPeriod()
 })
+const { busy, failed, send } = useCalculatorRequest(
+  (body): body is payslipOutput =>
+    typeof body === 'object' &&
+    body !== null &&
+    Object.keys(tabNames).every((period) =>
+      hasNumbers((body as Record<string, unknown>)[period], ['netPay'])
+    )
+)
 
 // The input as last sent, so the results don't change while the form is edited.
 const submitted = ref<payslipInput | null>(null)
@@ -515,15 +531,9 @@ async function submitCalculation() {
       .filter((plan) => input.value.studentLoanPlans.includes(plan)),
     benefitsInKind: Math.max(0, input.value.benefitsInKind || 0)
   }
-  const url = `${props.serviceRoot}/calculator/payslip`
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(request)
-  })
-  output.value = await response.json()
+  const result = await send(`${props.serviceRoot}/calculator/payslip`, request)
+  if (!result) return
+  output.value = result
   submitted.value = request
   scrollToResults()
 }

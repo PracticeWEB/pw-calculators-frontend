@@ -44,12 +44,18 @@
             />
           </div>
         </fieldset>
-        <button type="submit" class="pw-calc-button btn et_pb_button" part="pwcalculator-button">
+        <button
+          type="submit"
+          class="pw-calc-button btn et_pb_button"
+          part="pwcalculator-button"
+          :disabled="busy"
+        >
           Calculate
         </button>
       </form>
       <br />
-      <div class="pw-calc-output" v-if="fuelCost">
+      <calculator-error v-if="failed" />
+      <div class="pw-calc-output" v-else-if="fuelCost">
         <div class="pw-calc-output__wrapper flex flex-wrap">
           <dt class="pw-calc-output__item pw-calc-output__item--label inline">Fuel Cost:</dt>
           <dd class="pw-calc-output__item pw-calc-output__item--value inline">
@@ -70,6 +76,8 @@
 <script setup lang="ts">
 import currencyFormatter from '@/composables/CurrencyFormatter'
 import { computed, ref } from 'vue'
+import { hasNumbers, useCalculatorRequest } from '@/composables/CalculatorRequest'
+import CalculatorError from './CalculatorError.vue'
 
 type fuelCostInput = {
   annualMileage: number
@@ -86,17 +94,13 @@ const input = ref<fuelCostInput>({
   milesPerGallon: 1
 })
 const fuelCostFormatted = computed(() => currencyFormatter(fuelCost.value))
+const { busy, failed, send } = useCalculatorRequest((body): body is { fuelCost: number } =>
+  hasNumbers(body, ['fuelCost'])
+)
 
 async function submitCalculation() {
-  const url = `${props.serviceRoot}/calculator/fuelcost`
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(input.value)
-  })
-  const result = await response.json()
+  const result = await send(`${props.serviceRoot}/calculator/fuelcost`, input.value)
+  if (!result) return
   fuelCost.value = result.fuelCost
 }
 </script>
