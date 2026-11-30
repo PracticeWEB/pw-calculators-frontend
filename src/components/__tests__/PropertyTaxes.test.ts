@@ -21,6 +21,22 @@ afterEach(() => {
 })
 
 describe('PropertyTaxes', () => {
+  it('without option-data, uses the defaults (the live WordPress option) in every region', async () => {
+    const wrapper = mountPropertyTaxes()
+    const expected = {
+      labels: [
+        'From April 2025: England only',
+        'From late 2024: England - 2024-10-31 / Wales - 2024-10-31 / Scotland - 2024-12-05',
+        'From late 2022: England - 2022-09/ Wales 2022-10/ Scotland 2022-12',
+        'From 1st October 2021'
+      ],
+      selected: 'From April 2025: England only'
+    }
+    expect(dateButtons(wrapper)).toEqual(expected)
+    await selectRegion(wrapper, 'scotland')
+    expect(dateButtons(wrapper)).toEqual(expected)
+  })
+
   it.each([
     ['england', 'Stamp Duty', 'England from April 2025'],
     ['wales', 'Land Transaction Tax', 'Wales from April 2025'],

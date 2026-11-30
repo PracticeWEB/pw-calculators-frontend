@@ -27,6 +27,19 @@ afterEach(() => {
 })
 
 describe('Payslip date options', () => {
+  it('without option-data, uses the defaults (the live WordPress option)', () => {
+    expect(dateButtons(mountPayslip())).toEqual({
+      labels: [
+        '2026/27 Tax Year Calculation',
+        '2025/26 Tax Year Calculation',
+        '2024/25 Tax Year Calculation',
+        '2023/24 Tax Year Calculation (from Jan NI change)',
+        '2023/24 Tax Year Calculation'
+      ],
+      selected: '2026/27 Tax Year Calculation'
+    })
+  })
+
   it('shows a legacy flat list and preselects the first option', () => {
     expect(dateButtons(mountPayslip({ optionData: LEGACY }))).toEqual({
       labels: ['2022/23 (from July)', '2021/22'],

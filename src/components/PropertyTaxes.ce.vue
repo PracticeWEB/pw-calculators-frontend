@@ -199,8 +199,14 @@ const props = defineProps({
   },
   optionData: {
     type: String,
-    //default: "[[\"2022-09\",\"From late 2022: England - 2022-09/ Wales 2022-10/ Scotland 2022-12\"],[\"2021-10\",\"From 1st October 2021\"],[\"2021-07\",\"1st July 2021 to 30th September 2021\"],[\"2021\",\"1st April 2021 to 30th June 2021\"]]",
-    default: "{\"england\":[[\"2022-07\", \"2022/23 Tax Year Calculation (from July)\"],[\"2022-04\", \"2022/23 Tax Year Calculation (April to July)\"], [\"2021\", \"2021/22 Tax Year Calculation\"]], \"wales\":[[\"NONE\", \"NONE\"]]}"
+    // Used when Horizon passes no option-data. Mirrors the live
+    // pw_calculator_propertytaxes_options WordPress option (2026-11).
+    default: JSON.stringify([
+      ['2025-04', 'From April 2025: England only'],
+      ['2024-11', 'From late 2024: England - 2024-10-31 / Wales - 2024-10-31 / Scotland - 2024-12-05'],
+      ['2022-09', 'From late 2022: England - 2022-09/ Wales 2022-10/ Scotland 2022-12'],
+      ['2021-10', 'From 1st October 2021']
+    ])
   },
   defaultOption: {
     type: String,

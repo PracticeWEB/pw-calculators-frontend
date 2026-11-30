@@ -168,7 +168,15 @@ const props = defineProps({
   },
   optionData: {
     type: String,
-    default: "[[\"2022-07\", \"2022/23 Tax Year Calculation (from July)\"],[\"2022-04\", \"2022/23 Tax Year Calculation (April to July)\"], [\"2021\", \"2021/22 Tax Year Calculation\"]]",
+    // Used when Horizon passes no option-data. Mirrors the live
+    // pw_calculator_payslip_options WordPress option (2026-11).
+    default: JSON.stringify([
+      ["2026-04", "2026/27 Tax Year Calculation"],
+      ["2025-04", "2025/26 Tax Year Calculation"],
+      ["2024-04", "2024/25 Tax Year Calculation"],
+      ["2024-01", "2023/24 Tax Year Calculation (from Jan NI change)"],
+      ["2023-04", "2023/24 Tax Year Calculation"]
+    ]),
   },
   defaultOption: {
     type: String,
