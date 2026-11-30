@@ -24,10 +24,19 @@ npm ci
 | `npm test` | Runs the tests (Vitest). `npm run test:watch` re-runs on change. |
 | `npm run type-check` | Type-checks the app, the tests, and the build configs and scripts. |
 | `npm run lint` | ESLint, applying fixes. |
-| `npm run format` | Prettier on `src/`. |
+| `npm run format` | Formats the code with Prettier. `npm run format:check` reports unformatted files without changing them. Markdown is excluded (`.prettierignore`). |
 | `npm run build` | Type-checks and builds the dev app into `dist/`. Not deployed. |
 
 The dev app and the demo page expect the calculator service at `http://localhost:8080`. On the demo page, `?api=<url>` points it elsewhere, `?calc=payslip` shows a single calculator and `?format=iife` loads the IIFE files.
+
+## Editor setup
+
+Code is formatted with Prettier (`.prettierrc.json`). ESLint only checks code quality, so the two don't conflict. Set your editor to use Prettier, so its own formatter doesn't undo it:
+
+- **PhpStorm:** in *Settings → Languages & Frameworks → JavaScript → Prettier*, choose *Automatic Prettier configuration* and tick *Run on save* and *Run on 'Reformat Code' action*. Then right-click `.prettierrc.json` and choose *Apply Prettier Code Style Rules*, so auto-imports and other generated code use single quotes and no semicolons. Leave *Reformat code* off in *Settings → Tools → Actions on Save*.
+- **VS Code:** install the Prettier extension (`esbenp.prettier-vscode`), turn on `editor.formatOnSave`, and make Prettier the default formatter, including for `.vue` files (`"[vue]": { "editor.defaultFormatter": "esbenp.prettier-vscode" }`). Otherwise the Vue extension formats them.
+
+If something slips through, `npm run format` fixes it.
 
 ## Project layout
 

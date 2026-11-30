@@ -14,7 +14,7 @@ Package manager is npm (`package-lock.json`); Node version is pinned in `.nvmrc`
 - `npm run build` — type-check (`vue-tsc`) + standard Vite build into `dist/`. This is the dev/demo app build, not the deliverable.
 - `npm run type-check` — `vue-tsc` for the app and the tests, plus `tsc` for the vite configs and `scripts/`.
 - `npm test` — Vitest, single run; `npm run test:watch` to watch. Run one file with `npx vitest run src/components/__tests__/Payslip.test.ts`, or filter by test name with `-t "region"`.
-- `npm run lint` — ESLint with `--fix`. `npm run format` — Prettier on `src/`.
+- `npm run lint` — ESLint with `--fix`. `npm run format` — Prettier on the repo, except markdown (`.prettierignore`); `npm run format:check` to check only.
 - `npm run build:elements` — **the real deliverable**: builds every calculator into `elements/{name}/` as `{name}.umd.js` and `{name}.iife.js`. Build some with `npm run build:elements -- payslip vat`.
 
 Tests (Vitest, happy-dom; config in `vitest.config.ts`, types in `tsconfig.vitest.json`):
