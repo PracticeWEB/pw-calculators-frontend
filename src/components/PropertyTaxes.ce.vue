@@ -175,9 +175,9 @@ Property Taxes covers both Stamp Duty and Land  & Buildings Transaction Tax ( LB
   </div>
 </template>
 <script setup lang="ts">
-import {computed, onMounted, ref, watch, nextTick} from 'vue'
+import { computed, ref } from 'vue'
 import currencyFormatter from '@/composables/CurrencyFormatter'
-import type { Ref } from 'vue'
+import { defaultDate, useDateOptions } from '@/composables/DateOptions'
 
 // Defne types.
 type propertyInput = {
@@ -191,13 +191,6 @@ type propertyOutput = {
   duty: number
   secondHomeDuty: number
 }
-
-
-type dateOptionData = {
-  [key:string]: dateOptionSet
-}
-
-type dateOptionSet = Array<Array<string>>
 
 const props = defineProps({
   serviceRoot: {
@@ -214,28 +207,21 @@ const props = defineProps({
   }
 });
 
-const allDateOptions:Ref<dateOptionData> = ref({});
-
-// Ref for the filtered options.
-const dateOptions: Ref<Array<Array<string>>> = ref(
-  allDateOptions.value["england"]
-);
-
 const input = ref<propertyInput>({
   region: 'england',
   type: 'residential',
   propertyValue: 30000,
   firstTime: 'no',
-  date: new Date().getFullYear()
+  date: ''
 })
 
-// Watcher on the region. Source uses function format since input is the ref.
-watch(() => input.value.region, async  () => {
-  // switch the options.
-  dateOptions.value= allDateOptions.value[input.value.region];
-  // Ensure that we redraw.
-  await nextTick()
-}, {immediate:true})
+// Date buttons for the selected region.
+const { dateOptions } = useDateOptions(
+  () => props.optionData,
+  () => input.value.region,
+  ['england', 'wales', 'scotland']
+)
+input.value.date = defaultDate(dateOptions.value, props.defaultOption)
 
 
 const output = ref<propertyOutput>({ duty: 0, secondHomeDuty: 0 })
@@ -275,30 +261,6 @@ async function submitCalculation() {
   output.value = result
   processed.value = true;
 }
-
-onMounted(() => {
-  // Grab any option data attached to the tag.
-  const parsedOptions: dateOptionData |dateOptionSet = typeof props.optionData !== 'undefined' ? JSON.parse(props.optionData) : {};
-  // Try to detect the old format and wrap it if needed.
-  if (Array.isArray(parsedOptions)) {
-    allDateOptions.value = {
-      "england":  parsedOptions,
-      "wales": parsedOptions,
-      "scotland" :parsedOptions
-    };
-  } else {
-    allDateOptions.value = parsedOptions
-  }
-  // Force initial options.
-  dateOptions.value = allDateOptions.value["england"]
-
-  // Try to set default.
-  if (props.defaultOption) {
-    input.value.date = props.defaultOption
-  } else {
-    input.value.date = dateOptions.value[0][0]
-  }
-})
 
 </script>
 

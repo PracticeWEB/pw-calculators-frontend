@@ -8,10 +8,12 @@
     "build": "npm run type-check && npm run build-only",
     "preview": "vite preview",
     "build-only": "vite build",
-    "type-check": "vue-tsc --noEmit -p tsconfig.app.json --composite false",
+    "type-check": "vue-tsc --noEmit -p tsconfig.app.json --composite false && vue-tsc --noEmit -p tsconfig.vitest.json --composite false && tsc -p tsconfig.node.json --composite false",
     "lint": "eslint . --fix",
     "format": "prettier --write src/",
-    "build:elements": "node scripts/build-elements.ts"
+    "build:elements": "node scripts/build-elements.ts",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "vue": "^3.5.46",
@@ -24,13 +26,16 @@
     "@vitejs/plugin-vue": "^6.0.11",
     "@vue/eslint-config-prettier": "^10.2.0",
     "@vue/eslint-config-typescript": "^14.9.0",
+    "@vue/test-utils": "^2.6.0",
     "@vue/tsconfig": "^0.9.1",
     "eslint": "^10.16.0",
     "eslint-plugin-vue": "^10.13.0",
+    "happy-dom": "^21.0.4",
     "prettier": "^3.10.1",
     "sass": "^1.108.2",
     "typescript": "~6.0.3",
     "vite": "^8.4.0",
+    "vitest": "^5.1.2",
     "vue-tsc": "^3.3.14"
   },
   "allowScripts": {

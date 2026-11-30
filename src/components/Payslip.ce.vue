@@ -127,9 +127,9 @@
 </template>
 <script setup lang="ts">
 
-import {ref, computed, watch, onMounted, nextTick} from "vue";
+import {ref, computed, watch} from "vue";
 import currencyFormatter from "@/composables/CurrencyFormatter";
-import type { Ref } from 'vue'
+import { defaultDate, useDateOptions } from "@/composables/DateOptions";
 // @ts-expect-error vue3-tabs-component ships typings but its package exports don't expose them.
 import {Tab, Tabs} from 'vue3-tabs-component';
 
@@ -161,11 +161,6 @@ type payslipOutput = {
   week: payslipOutputPeriod
 }
 
-type dateOptionData = {
-  [key:string]: dateOptionSet
-}
-type dateOptionSet = Array<Array<string>>
-
 const props = defineProps({
   serviceRoot: {
     type: String,
@@ -180,15 +175,6 @@ const props = defineProps({
   }
 });
 
-// Ref for the full date option set.
-const allDateOptions:Ref<dateOptionData> = ref({});
-
-// Ref for the filtered options.
-const dateOptions: Ref<Array<Array<string>>> = ref(
-    allDateOptions.value["england"]
-);
-
-
 const input = ref<payslipInput>({
   salarySacrificeApplied: false,
   date: "",
@@ -202,6 +188,15 @@ const input = ref<payslipInput>({
   studentLoanPlan: "none",
   studentLoanLocation: "england"
 });
+
+// Date buttons for the selected region. Payslip only distinguishes Scotland:
+// England, Wales and Northern Ireland all use the "england" options.
+const { dateOptions } = useDateOptions(
+  () => props.optionData,
+  () => input.value.region,
+  ['england', 'wales', 'scotland']
+);
+input.value.date = defaultDate(dateOptions.value, props.defaultOption);
 
 const tabNames ={
   annual: 'Annually',
@@ -264,15 +259,6 @@ watch(studentLoanPlan, plan => {
   input.value.studentLoanPlan = plan;
 });
 
-// Watch for region changes so that the button lists can update.
-watch( () => input.value.region, async() => {
-  // switch the options.
-  dateOptions.value= allDateOptions.value[input.value.region];
-  // Ensure that we redraw.
-  await nextTick()
-}, {immediate: true})
-
-
 async function submitCalculation() {
   const url = `${props.serviceRoot}/calculator/payslip`;
   const response = await fetch(url, {
@@ -287,31 +273,6 @@ async function submitCalculation() {
   processed.value = true;
   scrollToResults();
 }
-
-onMounted(() => {
-  // Grab any option data attached to the tag.
-  const parsedOptions: dateOptionData |dateOptionSet = typeof props.optionData !== 'undefined' ? JSON.parse(props.optionData) : {};
-  // Try to detect the old format and wrap it if needed.
-  if (Array.isArray(parsedOptions)) {
-    allDateOptions.value = {
-      "england":  parsedOptions,
-      "wales": parsedOptions,
-      "scotland" :parsedOptions
-    };
-  } else {
-    allDateOptions.value = parsedOptions
-  }
-
-  // Force initial options.
-  dateOptions.value = allDateOptions.value["england"]
-
-  // Try to set default.
-  if (props.defaultOption) {
-    input.value.date = props.defaultOption
-  } else {
-    input.value.date = dateOptions.value[0][0]
-  }
-})
 
 function scrollToResults() {
   scrollTo.value?.scrollIntoView();
