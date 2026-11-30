@@ -75,36 +75,44 @@ describe('Payslip date options', () => {
   })
 })
 
-describe('Payslip student loan plan', () => {
-  it.each([
-    ['england', 'plan2'],
-    ['scotland', 'plan1']
-  ])('a post-2012 loan applied for in %s is %s', async (location, plan) => {
-    const wrapper = mountPayslip({ optionData: LEGACY })
-    await fieldset(wrapper, 'Student Loan?').find('input[type="checkbox"]').setValue(true)
-    await fieldset(wrapper, 'Where did you live').find(`input[value="${location}"]`).setValue()
-    expect(wrapper.text()).toContain(`You will be covered under ${plan}`)
-  })
-})
+const PERIOD = {
+  grossPay: 25000,
+  netPay: 21000,
+  payeDeduction: 2500,
+  payeUncollected: 0,
+  niDeduction: 1500,
+  studentLoanDeduction: 0,
+  postgraduateLoanDeduction: 0,
+  studentLoanPlansApplied: [],
+  employerContribution: 1800,
+  employerCost: 26800,
+  pensionContribution: 0,
+  benefitsInKind: 0,
+  class1ANI: 0
+}
+
+async function submit(wrapper: ReturnType<typeof mountPayslip>) {
+  await fieldset(wrapper, 'Gross Pay').find('input[name="grossPay"]').setValue(25000)
+  await wrapper.find('form').trigger('submit')
+  await flushPromises()
+}
+
+const tickPlans = async (wrapper: ReturnType<typeof mountPayslip>, plans: string[]) => {
+  for (const plan of plans) {
+    await fieldset(wrapper, 'Student loans').find(`input[value="${plan}"]`).setValue(true)
+  }
+}
+
+const breakdown = (wrapper: ReturnType<typeof mountPayslip>) =>
+  wrapper.find('.tabs-component-panel .pw-calc-output__wrapper').text().replace(/:\s+/g, ':')
 
 describe('Payslip submit', () => {
   it('posts the input to the payslip endpoint and shows the formatted results', async () => {
-    const period = {
-      netPay: 21000,
-      payeDeduction: 2500,
-      niDeduction: 1500,
-      studentLoanDeduction: 0,
-      employerContribution: 1800,
-      employerCost: 26800,
-      pensionContribution: 0
-    }
-    const fetchMock = mockFetch({ annual: period, month: period, week: period })
+    const fetchMock = mockFetch({ annual: PERIOD, month: PERIOD, week: PERIOD })
     const wrapper = mountPayslip({ optionData: BY_REGION })
 
     await selectRegion(wrapper, 'scotland')
-    await fieldset(wrapper, 'Gross Pay').find('input[name="grossPay"]').setValue(25000)
-    await wrapper.find('form').trigger('submit')
-    await flushPromises()
+    await submit(wrapper)
 
     const { url, body } = sentRequest(fetchMock)
     expect(url).toBe(`${SERVICE_ROOT}/calculator/payslip`)
@@ -113,9 +121,104 @@ describe('Payslip submit', () => {
       region: 'scotland',
       date: '2025-04-sco',
       period: 'annual',
-      studentLoanPlan: 'none'
+      studentLoanPlans: [],
+      benefitsInKind: 0
     })
+    expect(body).not.toHaveProperty('studentLoanPlan')
     expect(wrapper.find('.pw-calc-output__description').text()).toContain('£25,000')
     expect(wrapper.find('.pw-calc-output').text()).toContain('£21,000')
+  })
+
+  it('hides the optional lines when they are 0', async () => {
+    mockFetch({ annual: PERIOD, month: PERIOD, week: PERIOD })
+    const wrapper = mountPayslip({ optionData: LEGACY })
+    await submit(wrapper)
+
+    const text = breakdown(wrapper)
+    expect(text).toContain('Student Loan Deduction')
+    for (const label of ['Postgraduate', 'Benefits in kind', 'Class 1A', 'not collected']) {
+      expect(text).not.toContain(label)
+    }
+    expect(wrapper.find('.pw-calc-output__notes').text()).toBe('')
+  })
+})
+
+describe('Payslip student loans', () => {
+  it('sends the ticked plans in form order', async () => {
+    const fetchMock = mockFetch({ annual: PERIOD, month: PERIOD, week: PERIOD })
+    const wrapper = mountPayslip({ optionData: LEGACY })
+    await tickPlans(wrapper, ['plan3', 'plan2', 'plan1'])
+    await fieldset(wrapper, 'Student loans').find('input[value="plan1"]').setValue(false)
+    await submit(wrapper)
+
+    expect(sentRequest(fetchMock).body.studentLoanPlans).toEqual(['plan2', 'plan3'])
+  })
+
+  it('shows Plan 3 (postgraduate) as its own line', async () => {
+    const period = {
+      ...PERIOD,
+      postgraduateLoanDeduction: 540,
+      studentLoanPlansApplied: ['plan3']
+    }
+    mockFetch({ annual: period, month: period, week: period })
+    const wrapper = mountPayslip({ optionData: LEGACY })
+    await tickPlans(wrapper, ['plan3'])
+    await submit(wrapper)
+
+    expect(breakdown(wrapper)).toContain('Postgraduate Loan Deduction:')
+    expect(breakdown(wrapper)).toContain('£540')
+    expect(wrapper.find('.pw-calc-output__notes').text()).toBe('')
+  })
+
+  it('notes ticked plans that the tax year does not have', async () => {
+    const period = { ...PERIOD, studentLoanPlansApplied: ['plan2'] }
+    mockFetch({ annual: period, month: period, week: period })
+    const wrapper = mountPayslip({ optionData: LEGACY })
+    await tickPlans(wrapper, ['plan2', 'plan5', 'plan3'])
+    await submit(wrapper)
+
+    expect(wrapper.find('.pw-calc-output__notes').text()).toBe(
+      "Plan 3 and Plan 5 don't apply to the selected tax year, so they aren't included."
+    )
+  })
+
+  it('makes no note when the API does not list the plans it used', async () => {
+    // An older API without studentLoanPlansApplied.
+    const older: Partial<typeof PERIOD> = { ...PERIOD }
+    delete older.studentLoanPlansApplied
+    mockFetch({ annual: older, month: older, week: older })
+    const wrapper = mountPayslip({ optionData: LEGACY })
+    await tickPlans(wrapper, ['plan5'])
+    await submit(wrapper)
+
+    expect(wrapper.find('.pw-calc-output__notes').text()).toBe('')
+  })
+})
+
+describe('Payslip benefits in kind', () => {
+  it.each([
+    [1200, 1200],
+    ['', 0],
+    [-50, 0]
+  ])('sends %s as %s', async (entered, sent) => {
+    const fetchMock = mockFetch({ annual: PERIOD, month: PERIOD, week: PERIOD })
+    const wrapper = mountPayslip({ optionData: LEGACY })
+    await fieldset(wrapper, 'Benefits in kind').find('input').setValue(entered)
+    await submit(wrapper)
+
+    expect(sentRequest(fetchMock).body.benefitsInKind).toBe(sent)
+  })
+
+  it('shows the benefits, Class 1A NI and uncollected tax when above 0', async () => {
+    const period = { ...PERIOD, benefitsInKind: 5000, class1ANI: 750, payeUncollected: 872.63 }
+    mockFetch({ annual: period, month: period, week: period })
+    const wrapper = mountPayslip({ optionData: LEGACY })
+    await submit(wrapper)
+
+    const text = breakdown(wrapper)
+    expect(text).toContain('Benefits in kind (taxable, not paid as cash):£5,000')
+    expect(text).toContain('Employers Class 1A NI (on benefits):£750')
+    expect(text).toContain('Tax not collected through payroll*:£872.63')
+    expect(wrapper.find('.pw-calc-output__notes').text()).toContain('HMRC collects it')
   })
 })
