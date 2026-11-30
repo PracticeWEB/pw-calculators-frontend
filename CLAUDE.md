@@ -51,6 +51,6 @@ To check the built elements by hand, run `npm run build:elements` then `npm run 
 - `option-data` is parsed by `src/composables/DateOptions.ts`, shared by Payslip and PropertyTaxes. It never throws: invalid or missing data just gives no date buttons. It accepts two formats: the current region-keyed object (`{"england": [[key,label],...], ...}`) and the legacy flat array, which is copied to every region. Keep the legacy format working because live Horizon content still uses it.
 - npm enforces peer dependencies, unlike the Yarn 1 setup this project used before. When bumping `vite`, bump `@vitejs/plugin-vue` to a version that supports it.
 - `elements/` and `dist/` are build output and git-ignored; `elements/` is synced manually into the `practiceweb-calculators/elements/` folder of the Horizon project.
-- Prettier style: no semicolons, single quotes, 2-space indent, width 100, no trailing commas (not consistently applied to existing components).
+- Prettier style: no semicolons, single quotes, 2-space indent, width 100, no trailing commas.
 - Date keys aren't validated by the backend, by design: it builds each calculation's config by merging JSON files by date and region, so any key resolves to a config. An unrecognised key is not an error condition, and component code shouldn't treat it as one.
 - `package.json` `overrides` moves `js-beautify`'s `glob` and `editorconfig` to patched majors. `js-beautify` comes in through `@vue/test-utils`, and only its CLI uses those two packages. Remove the override once `js-beautify` updates them itself.

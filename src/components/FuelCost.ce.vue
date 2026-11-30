@@ -44,7 +44,9 @@
             />
           </div>
         </fieldset>
-        <button type="submit" class="pw-calc-button btn et_pb_button" part="pwcalculator-button">Calculate</button>
+        <button type="submit" class="pw-calc-button btn et_pb_button" part="pwcalculator-button">
+          Calculate
+        </button>
       </form>
       <br />
       <div class="pw-calc-output" v-if="fuelCost">

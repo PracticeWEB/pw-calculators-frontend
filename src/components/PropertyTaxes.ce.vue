@@ -135,7 +135,9 @@ Property Taxes covers both Stamp Duty and Land  & Buildings Transaction Tax ( LB
             </label>
           </div>
         </fieldset>
-        <button type="submit" class="pw-calc-button btn et_pb_button" part="pwcalculator-button">Calculate</button>
+        <button type="submit" class="pw-calc-button btn et_pb_button" part="pwcalculator-button">
+          Calculate
+        </button>
       </form>
       <br />
       <div class="pw-calc-output" v-if="processed">
@@ -189,7 +191,7 @@ type propertyOutput = {
 const props = defineProps({
   serviceRoot: {
     type: String,
-    required: true,
+    required: true
   },
   optionData: {
     type: String,
@@ -197,15 +199,18 @@ const props = defineProps({
     // pw_calculator_propertytaxes_options WordPress option (2026-11).
     default: JSON.stringify([
       ['2025-04', 'From April 2025: England only'],
-      ['2024-11', 'From late 2024: England - 2024-10-31 / Wales - 2024-10-31 / Scotland - 2024-12-05'],
+      [
+        '2024-11',
+        'From late 2024: England - 2024-10-31 / Wales - 2024-10-31 / Scotland - 2024-12-05'
+      ],
       ['2022-09', 'From late 2022: England - 2022-09/ Wales 2022-10/ Scotland 2022-12'],
       ['2021-10', 'From 1st October 2021']
     ])
   },
   defaultOption: {
-    type: String,
+    type: String
   }
-});
+})
 
 const input = ref<propertyInput>({
   region: 'england',
@@ -222,7 +227,6 @@ const { dateOptions } = useDateOptions(
   ['england', 'wales', 'scotland']
 )
 input.value.date = defaultDate(dateOptions.value, props.defaultOption)
-
 
 const output = ref<propertyOutput>({ duty: 0, secondHomeDuty: 0 })
 const processed = ref(false)
@@ -259,12 +263,10 @@ async function submitCalculation() {
   })
   const result = await response.json()
   output.value = result
-  processed.value = true;
+  processed.value = true
 }
-
 </script>
 
 <style lang="scss">
 @use '@/scss/globals.scss';
 </style>
-

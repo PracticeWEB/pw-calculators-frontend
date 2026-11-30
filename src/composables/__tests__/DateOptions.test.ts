@@ -48,9 +48,12 @@ describe('parseDateOptions', () => {
     expect(warn).toHaveBeenCalledOnce()
   })
 
-  it.each(['null', '42', '"text"', 'true'])('gives no options for JSON that is not a list or object (%s)', (raw) => {
-    expect(parseDateOptions(raw, REGIONS)).toEqual({})
-  })
+  it.each(['null', '42', '"text"', 'true'])(
+    'gives no options for JSON that is not a list or object (%s)',
+    (raw) => {
+      expect(parseDateOptions(raw, REGIONS)).toEqual({})
+    }
+  )
 
   it('drops entries that are not [key, label] pairs', () => {
     const raw = JSON.stringify({
@@ -94,7 +97,9 @@ describe('defaultDate', () => {
 
 describe('useDateOptions', () => {
   it('follows the selected region and gives an empty list for a region with no options', async () => {
-    const optionData = ref(JSON.stringify({ england: [['e', 'England']], scotland: [['s', 'Scotland']] }))
+    const optionData = ref(
+      JSON.stringify({ england: [['e', 'England']], scotland: [['s', 'Scotland']] })
+    )
     const region = ref('england')
     const { dateOptions } = useDateOptions(
       () => optionData.value,

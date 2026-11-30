@@ -22,7 +22,10 @@ export function sentRequest(fetchMock: ReturnType<typeof mockFetch>) {
 export function fieldset(wrapper: VueWrapper, title: string) {
   const match = wrapper
     .findAll('fieldset')
-    .find((f) => f.find('.form-item__title').exists() && f.find('.form-item__title').text().startsWith(title))
+    .find(
+      (f) =>
+        f.find('.form-item__title').exists() && f.find('.form-item__title').text().startsWith(title)
+    )
   if (!match) throw new Error(`No fieldset titled "${title}"`)
   return match
 }

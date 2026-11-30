@@ -49,9 +49,14 @@ describe('PropertyTaxes', () => {
   })
 
   it('applies a legacy flat list to every region', async () => {
-    const wrapper = mountPropertyTaxes({ optionData: JSON.stringify([['2021-10', 'From October 2021']]) })
+    const wrapper = mountPropertyTaxes({
+      optionData: JSON.stringify([['2021-10', 'From October 2021']])
+    })
     await selectRegion(wrapper, 'wales')
-    expect(dateButtons(wrapper)).toEqual({ labels: ['From October 2021'], selected: 'From October 2021' })
+    expect(dateButtons(wrapper)).toEqual({
+      labels: ['From October 2021'],
+      selected: 'From October 2021'
+    })
   })
 
   it('posts the input and shows second home duty only when there is some', async () => {
