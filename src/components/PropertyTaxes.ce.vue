@@ -121,7 +121,7 @@ Property Taxes covers both Stamp Duty and Land  & Buildings Transaction Tax ( LB
           <div class="form-item__wrapper form-item__wrapper--year-selector flex-wrap">
             <label
               class="form-item__label flex-grow"
-              v-for="[date_key, date_value] in options"
+              v-for="[date_key, date_value] in dateOptions"
               :key="date_key"
               :class="{ active: input.date === date_key }"
             >
@@ -135,7 +135,9 @@ Property Taxes covers both Stamp Duty and Land  & Buildings Transaction Tax ( LB
             </label>
           </div>
         </fieldset>
-        <button type="submit" class="pw-calc-button btn et_pb_button" part="pwcalculator-button">Calculate</button>
+        <button type="submit" class="pw-calc-button btn et_pb_button" part="pwcalculator-button">
+          Calculate
+        </button>
       </form>
       <br />
       <div class="pw-calc-output" v-if="processed">
@@ -159,12 +161,6 @@ Property Taxes covers both Stamp Duty and Land  & Buildings Transaction Tax ( LB
         </div>
         <div class="pw-calc-disclaimer">
           <p>
-            From July 2020, a stamp duty land tax holiday reduces the rate to 0% for the purchase of
-            all residential properties worth up £500,000 in England and Northern Ireland. In Wales
-            and Scotland, the 0% rate applies on the purchase of all residential properties worth up
-            to £250,000. These breaks apply until 31 March 2021, subject to future change.
-          </p>
-          <p>
             This calculator is solely for estimative purposes and no warranty is given as to the
             accuracy or completeness of any information. You should not make decisions based on
             results from this calculator. Talk to us for expert advice.
@@ -175,8 +171,9 @@ Property Taxes covers both Stamp Duty and Land  & Buildings Transaction Tax ( LB
   </div>
 </template>
 <script setup lang="ts">
-import {computed, onMounted, ref} from 'vue'
+import { computed, ref, watch } from 'vue'
 import currencyFormatter from '@/composables/CurrencyFormatter'
+import { chooseDate, useDateOptions } from '@/composables/DateOptions'
 
 // Defne types.
 type propertyInput = {
@@ -184,7 +181,7 @@ type propertyInput = {
   type: string
   propertyValue: number
   firstTime: string
-  date: number | string
+  date: string
 }
 type propertyOutput = {
   duty: number
@@ -194,24 +191,49 @@ type propertyOutput = {
 const props = defineProps({
   serviceRoot: {
     type: String,
-    required: true,
+    required: true
   },
   optionData: {
     type: String,
-    default: "[[\"2021-10\", \"From 1st October 2021\"],[\"2021-07\", \"1st July 2021 to 30th September 2021\"],[\"2021\",\"1st April 2021 to 30th June 2021\"],[\"2020\",\"8th July 2020 to 31st March 2021\"]]",
+    // Used when Horizon passes no option-data. Mirrors the live
+    // pw_calculator_propertytaxes_options WordPress option (2026-11).
+    default: JSON.stringify([
+      ['2025-04', 'From April 2025: England only'],
+      [
+        '2024-11',
+        'From late 2024: England - 2024-10-31 / Wales - 2024-10-31 / Scotland - 2024-12-05'
+      ],
+      ['2022-09', 'From late 2022: England - 2022-09/ Wales 2022-10/ Scotland 2022-12'],
+      ['2021-10', 'From 1st October 2021']
+    ])
   },
   defaultOption: {
-    type: String,
+    type: String
   }
-});
+})
 
 const input = ref<propertyInput>({
   region: 'england',
   type: 'residential',
   propertyValue: 30000,
   firstTime: 'no',
-  date: new Date().getFullYear()
+  date: ''
 })
+
+// Date buttons for the selected region.
+const { dateOptions } = useDateOptions(
+  () => props.optionData,
+  () => input.value.region,
+  ['england', 'wales', 'scotland']
+)
+// Keep the selected date one of the region's buttons.
+watch(
+  dateOptions,
+  (options) => {
+    input.value.date = chooseDate(options, input.value.date, props.defaultOption)
+  },
+  { immediate: true }
+)
 
 const output = ref<propertyOutput>({ duty: 0, secondHomeDuty: 0 })
 const processed = ref(false)
@@ -227,11 +249,6 @@ const dutyName = computed(() => {
       break
   }
   return dutyName
-})
-
-const options = computed(() => {
-  const options = typeof props.optionData !== 'undefined' ? JSON.parse(props.optionData) : [];
-  return options
 })
 
 // Use computed prop to format the output values.
@@ -253,23 +270,10 @@ async function submitCalculation() {
   })
   const result = await response.json()
   output.value = result
-  processed.value = true;
+  processed.value = true
 }
-
-onMounted(() => {
-  if (props.defaultOption) {
-    input.value.date = props.defaultOption;
-  } else if(typeof props.optionData !== 'undefined') {
-    // Parse the json and try to pick a default. Note we are duplicating the computed options.
-    const options = JSON.parse(props.optionData);
-    if (options[0][0]) {
-      input.value.date = options[0][0];
-    }
-  }
-})
-
 </script>
 
 <style lang="scss">
-@import '@/scss/globals.scss';
+@use '@/scss/globals.scss';
 </style>

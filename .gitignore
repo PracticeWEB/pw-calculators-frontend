@@ -15,14 +15,13 @@ coverage
 *.local
 
 # Web components
-elements/
+/elements/
 
 /cypress/videos/
 /cypress/screenshots/
 
 # Editor directories and files
-.vscode/*
-!.vscode/extensions.json
+.vscode/
 .idea
 *.suo
 *.ntvs*
