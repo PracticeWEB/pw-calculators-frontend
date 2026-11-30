@@ -4,26 +4,27 @@ We support building the calculators as web components.
 A command to generate the code for all of these is provided.
 
 ```
-yarn web_build_all
+npm run build:elements
 ```
 
-This will write a folder for each supported calculator to the elements folder. The format is 
+This will write a folder for each supported calculator to the elements folder. The format is
 ```
 {calculator}
-  - favicon.ico
-  - {calculator}.js
-  - {calculator}.umd.cjs
   - {calculator}.umd.js
 ```
-where {calculator} is the internal name for the calculator.
-A developer should be able to sync the whole `elements/` folder with the `elements/ folder` in the `practiceweb-calculaters/elements/` folder
+where {calculator} is the internal name for the calculator, and the file registers the `pwcalculator-{calculator}` tag when loaded.
+A developer should be able to sync the whole `elements/` folder with the `elements/` folder in the `practiceweb-calculators/elements/` folder.
 
+Earlier builds also produced `favicon.ico`, `{calculator}.js` and `{calculator}.umd.cjs`. Horizon only uses the `.umd.js` file, so these are no longer generated and can be removed from Horizon.
 
-The important file  is the `umd.js` the other files come from the overall vite and rollup workflow. The umd format is a slightly smaller file size. The .js file is also usable but the umd.cjs isn't usable in the browser by default. 
+On the Horizon side we assume that the component name matches the name used in the Horizon shortcode. It will then load the javascript and render the component tag.
 
-On the Horizon side we assume that the component name and the name used in the Horizon shortcode. It will then load the javascript and render the component tag.
+To build only some calculators, name them:
+```
+npm run build:elements -- payslip vat
+```
 
-It is also possible to generate a single calculator but it's typically simplest to generate all together. Inspect the scripts in package.json if this is needed.
+To add a calculator, create its component in `src/components/`, add `src/elements/{calculator}.ts` to register the tag, and add the name to the list in `scripts/build-elements.ts`.
 
 **Dynamic date options**
 

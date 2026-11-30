@@ -5,18 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "run-p type-check \"build-only {@}\" --",
+    "build": "npm run type-check && npm run build-only",
     "preview": "vite preview",
     "build-only": "vite build",
     "type-check": "vue-tsc --noEmit -p tsconfig.app.json --composite false",
     "lint": "eslint . --fix",
     "format": "prettier --write src/",
-    "web_build:fuelcost": "vite --config vite.config.fuelcost.ts build",
-    "web_build:payslip": "vite --config vite.config.payslip.ts build",
-    "web_build:propertytaxes": "vite --config vite.config.propertytaxes.ts build",
-    "web_build:vat": "vite --config vite.config.vat.ts build",
-    "web_build_all": "run-p web_build:*",
-    "web_build_all_s": "run-s web_build:*"
+    "build:elements": "node scripts/build-elements.ts"
   },
   "dependencies": {
     "vue": "^3.5.46",
@@ -32,9 +27,7 @@
     "@vue/tsconfig": "^0.9.1",
     "eslint": "^10.16.0",
     "eslint-plugin-vue": "^10.13.0",
-    "npm-run-all2": "^9.1.0",
     "prettier": "^3.10.1",
-    "rollup-plugin-copy": "^3.5.0",
     "sass": "^1.108.2",
     "typescript": "~6.0.3",
     "vite": "^8.4.0",
