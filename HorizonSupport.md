@@ -29,19 +29,22 @@ It is also possible to generate a single calculator but it's typically simplest 
 
 On the payslip and propertytaxes calculators we support specifying a list of date options as a data attribute on the tag.
 
-This should be added as a json string representing an array of arrays where each item has a key and a label.
+This should be added as a JSON object keyed by region, where each value is an array of `[key, label]` pairs. The first pair for a region is the default selection.
 ```
 {
-"england": [["date-key1"," Date Label 1"],["date-key2"," Date Label 2"]],
-"wales": [["date-key1"," Date Label 1"],["date-key2"," Date Label 2"]],
-"scotland": [["date-key3"," Date Label 3"],["date-key2"," Date Label 2"]],
+"england": [["date-key1","Date Label 1"],["date-key2","Date Label 2"]],
+"wales": [["date-key1","Date Label 1"],["date-key2","Date Label 2"]],
+"scotland": [["date-key3","Date Label 3"],["date-key2","Date Label 2"]]
 }
 ```
 
+Region keys used by each calculator:
+- payslip: `england` (England, Wales and Northern Ireland) and `scotland`
+- propertytaxes: `england`, `wales` and `scotland`
 
-To update this configuration it should be possible to use the wordpress cli ( note example here has england only)
+To update this configuration it should be possible to use the wordpress cli (this example has england only)
 ```
- wp  @develop option  update   pw_calculator_payslip_options '{"england":["2023-01","2023 Tax Year Calculation from Jan 23"],["2022-07", "2022/23 Tax Year Calculation (from July)"],["2022-04", "2022/23 Tax Year Calculation (April to July)"], ["2021", "2021/22 Tax Year Calculation"]}'
+ wp  @develop option  update   pw_calculator_payslip_options '{"england":[["2023-01","2023 Tax Year Calculation from Jan 23"],["2022-07", "2022/23 Tax Year Calculation (from July)"],["2022-04", "2022/23 Tax Year Calculation (April to July)"], ["2021", "2021/22 Tax Year Calculation"]]}'
 ```
 
 We had an older format where region information wasn't taken into account.
