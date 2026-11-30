@@ -43,18 +43,21 @@ afterEach(async () => {
 })
 
 describe.each(calculators)('%s element', (calc) => {
-  it.each(formats)('%s bundle registers the tag and renders the form in a shadow root', async (format) => {
-    const { window, element } = pageWith(calc)
-    loadBundle(window, calc, format)
-    await window.happyDOM.waitUntilComplete()
+  it.each(formats)(
+    '%s bundle registers the tag and renders the form in a shadow root',
+    async (format) => {
+      const { window, element } = pageWith(calc)
+      loadBundle(window, calc, format)
+      await window.happyDOM.waitUntilComplete()
 
-    expect(window.customElements.get(`pwcalculator-${calc}`)).toBeDefined()
-    const shadow = element.shadowRoot
-    expect(shadow?.querySelector('form')).toBeTruthy()
-    expect(shadow?.querySelector('[part="pwcalculator-button"]')).toBeTruthy()
-    // .ce.vue styles are inlined into the shadow root.
-    expect(shadow?.querySelector('style')?.textContent).toContain(':host')
-  })
+      expect(window.customElements.get(`pwcalculator-${calc}`)).toBeDefined()
+      const shadow = element.shadowRoot
+      expect(shadow?.querySelector('form')).toBeTruthy()
+      expect(shadow?.querySelector('[part="pwcalculator-button"]')).toBeTruthy()
+      // .ce.vue styles are inlined into the shadow root.
+      expect(shadow?.querySelector('style')?.textContent).toContain(':host')
+    }
+  )
 })
 
 describe('on a page with an AMD loader', () => {
