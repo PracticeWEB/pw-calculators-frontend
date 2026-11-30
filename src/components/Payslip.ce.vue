@@ -154,71 +154,49 @@
         </div>
       </fieldset>
       <fieldset class="form-item">
-        <p class="form-item__title">Student Loan?</p>
-        <div class="form-item__wrapper form-item__wrapper--loan--two form-item__wrapper--mobile">
-          <fieldset class="form-item">
-            <label
-              class="form-item__label form-item__label--radio-spacing"
-              :class="{ active: input.hasStudentLoan === true }"
-            >
-              <input
-                type="checkbox"
-                v-model="input.hasStudentLoan"
-                class="form-item__input form-item__input--radio"
-              />Are you repaying a student loan?
-            </label>
-          </fieldset>
-          <fieldset class="form-item" v-if="input.hasStudentLoan">
-            <label
-              class="form-item__label form-item__label--radio-spacing"
-              :class="{ active: input.studentLoan2012 === 'before' }"
-            >
-              <input
-                type="radio"
-                v-model="input.studentLoan2012"
-                value="before"
-                class="form-item__input form-item__input--radio"
-              />Before 1st Sept 2012
-            </label>
-            <label
-              class="form-item__label form-item__label--radio-spacing"
-              :class="{ active: input.studentLoan2012 === 'after' }"
-            >
-              <input
-                type="radio"
-                v-model="input.studentLoan2012"
-                value="after"
-                class="form-item__input form-item__input--radio"
-              />After 1st Sept 2012
-            </label>
-          </fieldset>
-          <fieldset class="form-item" v-if="input.studentLoan2012 === 'after'">
-            <p class="form-item__title">Where did you live when you applied for the loan?</p>
-            <label
-              class="form-item__label form-item__label--radio-spacing"
-              :class="{ active: input.studentLoanLocation === 'england' }"
-            >
-              <input
-                type="radio"
-                v-model="input.studentLoanLocation"
-                value="england"
-                class="form-item__input form-item__input--radio"
-              />England or Wales
-            </label>
-            <label
-              class="form-item__label form-item__label--radio-spacing"
-              :class="{ active: input.studentLoanLocation === 'scotland' }"
-            >
-              <input
-                type="radio"
-                v-model="input.studentLoanLocation"
-                value="scotland"
-                class="form-item__input form-item__input--radio"
-              />Scotland or Northern Ireland
-            </label>
-            <p v-if="studentLoanPlan !== 'none'">You will be covered under {{ studentLoanPlan }}</p>
-          </fieldset>
+        <p class="form-item__title">Student loans</p>
+        <p class="form-item__help">
+          Tick every plan you're repaying. Plans are based on where and when you took out each loan,
+          not on where you pay income tax now. If you're not sure, check your student loan account.
+        </p>
+        <div class="form-item__wrapper form-item__wrapper--checkboxes">
+          <label
+            v-for="plan in studentLoanPlans"
+            :key="plan.value"
+            class="form-item__label form-item__label--radio-spacing"
+            :class="{ active: input.studentLoanPlans.includes(plan.value) }"
+          >
+            <input
+              type="checkbox"
+              v-model="input.studentLoanPlans"
+              :value="plan.value"
+              class="form-item__input form-item__input--radio"
+            />{{ plan.name }} ({{ plan.detail }})
+          </label>
         </div>
+      </fieldset>
+      <fieldset class="form-item">
+        <p class="form-item__title">Benefits in kind (annual value)</p>
+        <div class="form-item__wrapper">
+          <div class="flex">
+            <span class="form-item__character form-item__character--pound">&#163;</span>
+            <input
+              name="benefitsInKind"
+              type="number"
+              min="0"
+              step="0.01"
+              v-model.number="input.benefitsInKind"
+              class="form-item__input form-item__input--number border-left"
+            />
+          </div>
+        </div>
+        <p class="form-item__help">
+          The total taxable value of your benefits for the tax year, such as private medical
+          insurance or a company car. Include them whether they're shown on your payslip or reported
+          on a P11D form. Enter the yearly total, even if you've chosen monthly or weekly pay, and
+          leave out tax-free benefits. Rules and values change from year to year, so check with your
+          employer. A P11D from an earlier year is only a guide.
+        </p>
       </fieldset>
       <fieldset class="form-item">
         <p class="form-item__title">Tax year:</p>
@@ -239,14 +217,20 @@
           </label>
         </div>
       </fieldset>
-      <button type="submit" class="pw-calc-button btn et_pb_button" part="pwcalculator-button">
+      <button
+        type="submit"
+        class="pw-calc-button btn et_pb_button"
+        part="pwcalculator-button"
+        :disabled="busy"
+      >
         Calculate
       </button>
     </form>
-    <div class="pw-calc-output pw-calc-output__width pw-calc-output--tabs" v-if="processed">
+    <calculator-error class="pw-calc-output__width" v-if="failed" />
+    <div class="pw-calc-output pw-calc-output__width pw-calc-output--tabs" v-else-if="submitted">
       <p class="pw-calc-output__description">
-        Results based on <strong>{{ resultPeriod }}</strong> Gross pay of
-        <span>{{ resultGrossPay }}</span>
+        Results based on <strong>{{ submitted.period }}</strong> Gross pay of
+        <span>{{ currencyFormatter(submitted.grossPay) }}</span>
       </p>
       <tabs>
         <tab v-for="(tabname, tabkey) in tabNames" :name="tabname" :key="tabkey">
@@ -259,10 +243,26 @@
             </div>
             <p class="pw-calc-output__values-header">Breakdown</p>
             <div class="pw-calc-output__wrapper">
+              <template v-if="output[tabkey].benefitsInKind > 0">
+                <dt class="pw-calc-output__item pw-calc-output__item--label">
+                  Benefits in kind (taxable, not paid as cash):
+                </dt>
+                <dd class="pw-calc-output__item pw-calc-output__item--value">
+                  {{ outputFormatted[tabkey]['benefitsInKind'] }}
+                </dd>
+              </template>
               <dt class="pw-calc-output__item pw-calc-output__item--label">PAYE Deduction:</dt>
               <dd class="pw-calc-output__item pw-calc-output__item--value">
                 {{ outputFormatted[tabkey]['payeDeduction'] }}
               </dd>
+              <template v-if="output[tabkey].payeUncollected > 0">
+                <dt class="pw-calc-output__item pw-calc-output__item--label">
+                  Tax not collected through payroll*:
+                </dt>
+                <dd class="pw-calc-output__item pw-calc-output__item--value">
+                  {{ outputFormatted[tabkey]['payeUncollected'] }}
+                </dd>
+              </template>
               <dt class="pw-calc-output__item pw-calc-output__item--label">NI Deduction:</dt>
               <dd class="pw-calc-output__item pw-calc-output__item--value">
                 {{ outputFormatted[tabkey]['niDeduction'] }}
@@ -273,10 +273,26 @@
               <dd class="pw-calc-output__item pw-calc-output__item--value">
                 {{ outputFormatted[tabkey]['studentLoanDeduction'] }}
               </dd>
+              <template v-if="output[tabkey].postgraduateLoanDeduction > 0">
+                <dt class="pw-calc-output__item pw-calc-output__item--label">
+                  Plan 3 (Postgraduate Loan) Deduction:
+                </dt>
+                <dd class="pw-calc-output__item pw-calc-output__item--value">
+                  {{ outputFormatted[tabkey]['postgraduateLoanDeduction'] }}
+                </dd>
+              </template>
               <dt class="pw-calc-output__item pw-calc-output__item--label">Employers NI:</dt>
               <dd class="pw-calc-output__item pw-calc-output__item--value">
                 {{ outputFormatted[tabkey]['employerContribution'] }}
               </dd>
+              <template v-if="output[tabkey].class1ANI > 0">
+                <dt class="pw-calc-output__item pw-calc-output__item--label">
+                  Employers Class 1A NI (on benefits):
+                </dt>
+                <dd class="pw-calc-output__item pw-calc-output__item--value">
+                  {{ outputFormatted[tabkey]['class1ANI'] }}
+                </dd>
+              </template>
               <dt class="pw-calc-output__item pw-calc-output__item--label">Employers Cost:</dt>
               <dd class="pw-calc-output__item pw-calc-output__item--value">
                 {{ outputFormatted[tabkey]['employerCost'] }}
@@ -287,6 +303,15 @@
               <dd class="pw-calc-output__item pw-calc-output__item--value">
                 {{ outputFormatted[tabkey]['pensionContribution'] }}
               </dd>
+            </div>
+            <div class="pw-calc-output__notes">
+              <p v-if="output[tabkey].payeUncollected > 0">
+                * Tax over the limit that can be taken through payroll (half of the pay you
+                receive). HMRC collects it after the end of the tax year.
+              </p>
+              <p v-if="plansNotApplied.length">
+                {{ plansNotAppliedNote }}
+              </p>
             </div>
           </dl>
         </tab>
@@ -304,7 +329,9 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import currencyFormatter from '@/composables/CurrencyFormatter'
+import { hasNumbers, useCalculatorRequest } from '@/composables/CalculatorRequest'
 import { chooseDate, useDateOptions } from '@/composables/DateOptions'
+import CalculatorError from './CalculatorError.vue'
 // @ts-expect-error vue3-tabs-component ships typings but its package exports don't expose them.
 import { Tab, Tabs } from 'vue3-tabs-component'
 
@@ -316,25 +343,26 @@ type payslipInput = {
   pensionPercentage: number
   pensionType: string
   salarySacrificeApplied: boolean
-  studentLoanLocation: string
-  studentLoan2012: string
-  hasStudentLoan: boolean
-  studentLoanPlan: string
+  studentLoanPlans: string[]
+  // Annual, whatever the period. v-model.number gives '' for an empty field.
+  benefitsInKind: number | ''
 }
 type payslipOutputPeriod = {
   netPay: number
   payeDeduction: number
+  payeUncollected: number
   niDeduction: number
   studentLoanDeduction: number
+  postgraduateLoanDeduction: number
+  studentLoanPlansApplied?: string[]
+  benefitsInKind: number
+  class1ANI: number
   employerContribution: number
   employerCost: number
   pensionContribution: number
 }
-type payslipOutput = {
-  annual: payslipOutputPeriod
-  month: payslipOutputPeriod
-  week: payslipOutputPeriod
-}
+type payslipPeriod = 'annual' | 'month' | 'week'
+type payslipOutput = Record<payslipPeriod, payslipOutputPeriod>
 
 const props = defineProps({
   serviceRoot: {
@@ -358,6 +386,35 @@ const props = defineProps({
   }
 })
 
+// Every plan can be ticked for every tax year: the form doesn't change with
+// the date. The API ignores plans that didn't exist yet and lists the ones it
+// used in studentLoanPlansApplied. Details follow the House of Commons Library
+// briefing on student loan plans.
+const studentLoanPlans = [
+  {
+    value: 'plan1',
+    name: 'Plan 1',
+    detail: 'England or Wales before September 2012, or Northern Ireland'
+  },
+  {
+    value: 'plan2',
+    name: 'Plan 2',
+    detail:
+      'England from September 2012 to July 2023, or Wales from September 2012, including PGCEs'
+  },
+  {
+    value: 'plan3',
+    name: 'Plan 3',
+    detail: "Postgraduate Loan for a master's or doctorate, England or Wales"
+  },
+  { value: 'plan4', name: 'Plan 4', detail: 'Scotland, including postgraduate loans' },
+  {
+    value: 'plan5',
+    name: 'Plan 5',
+    detail: 'England, undergraduate or PGCE courses from August 2023'
+  }
+]
+
 const input = ref<payslipInput>({
   salarySacrificeApplied: false,
   date: '',
@@ -366,10 +423,8 @@ const input = ref<payslipInput>({
   pensionType: 'auto',
   period: 'annual',
   region: 'england',
-  hasStudentLoan: false,
-  studentLoan2012: 'after',
-  studentLoanPlan: 'none',
-  studentLoanLocation: 'england'
+  studentLoanPlans: [],
+  benefitsInKind: 0
 })
 
 // Date buttons for the selected region. Payslip only distinguishes Scotland:
@@ -388,105 +443,98 @@ watch(
   { immediate: true }
 )
 
-const tabNames = {
+const tabNames: Record<payslipPeriod, string> = {
   annual: 'Annually',
   month: 'Monthly',
   week: 'Weekly'
 }
-const output = ref<payslipOutput>({
-  annual: {
-    employerContribution: 0,
-    employerCost: 0,
-    netPay: 0,
-    niDeduction: 0,
-    payeDeduction: 0,
-    pensionContribution: 0,
-    studentLoanDeduction: 0
-  },
-  month: {
-    employerContribution: 0,
-    employerCost: 0,
-    netPay: 0,
-    niDeduction: 0,
-    payeDeduction: 0,
-    pensionContribution: 0,
-    studentLoanDeduction: 0
-  },
-  week: {
-    employerContribution: 0,
-    employerCost: 0,
-    netPay: 0,
-    niDeduction: 0,
-    payeDeduction: 0,
-    pensionContribution: 0,
-    studentLoanDeduction: 0
-  }
+const emptyPeriod = (): payslipOutputPeriod => ({
+  netPay: 0,
+  payeDeduction: 0,
+  payeUncollected: 0,
+  niDeduction: 0,
+  studentLoanDeduction: 0,
+  postgraduateLoanDeduction: 0,
+  benefitsInKind: 0,
+  class1ANI: 0,
+  employerContribution: 0,
+  employerCost: 0,
+  pensionContribution: 0
 })
+const output = ref<payslipOutput>({
+  annual: emptyPeriod(),
+  month: emptyPeriod(),
+  week: emptyPeriod()
+})
+const { busy, failed, send } = useCalculatorRequest(
+  (body): body is payslipOutput =>
+    typeof body === 'object' &&
+    body !== null &&
+    Object.keys(tabNames).every((period) =>
+      hasNumbers((body as Record<string, unknown>)[period], ['netPay'])
+    )
+)
 
-const processed = ref(false)
+// The input as last sent, so the results don't change while the form is edited.
+const submitted = ref<payslipInput | null>(null)
 
 // use a ref to allow us to handle the scroll to results. We actually target the form since the results may not be in the viewport yet.
 const scrollTo = ref<null | HTMLDivElement>(null)
 
+const moneyFields = [
+  'netPay',
+  'payeDeduction',
+  'payeUncollected',
+  'niDeduction',
+  'studentLoanDeduction',
+  'postgraduateLoanDeduction',
+  'benefitsInKind',
+  'class1ANI',
+  'employerContribution',
+  'employerCost',
+  'pensionContribution'
+] as const
+
 const outputFormatted = computed(() => {
-  const formatted = new Map()
-  for (const period of ['week', 'month', 'annual']) {
-    const periodMap = new Map()
-    // Cast to a key.
-    const periodKey: keyof payslipOutput = period as keyof payslipOutput
-    for (const field of [
-      'employerContribution',
-      'employerCost',
-      'netPay',
-      'niDeduction',
-      'payeDeduction',
-      'pensionContribution',
-      'studentLoanDeduction'
-    ]) {
-      const fieldKey: keyof payslipOutputPeriod = field as keyof payslipOutputPeriod
-      const value = output.value[periodKey][fieldKey]
-      periodMap.set(field, currencyFormatter(value))
-    }
-    formatted.set(period, Object.fromEntries(periodMap.entries()))
+  const formatted = {} as Record<payslipPeriod, Record<string, string>>
+  for (const period of Object.keys(tabNames) as payslipPeriod[]) {
+    formatted[period] = Object.fromEntries(
+      moneyFields.map((field) => [field, currencyFormatter(output.value[period][field] ?? 0)])
+    )
   }
-  return Object.fromEntries(formatted.entries())
+  return formatted
 })
 
-const studentLoanPlan = computed(() => {
-  let loanPlan = 'none'
-  if (input.value.hasStudentLoan) {
-    loanPlan = 'plan1'
-    if (input.value.studentLoan2012 === 'after' && input.value.studentLoanLocation === 'england') {
-      loanPlan = 'plan2'
-    }
-  }
-  return loanPlan
+// Ticked plans that don't exist in the chosen tax year, e.g. Plan 5 before
+// 2026-27. Nothing if the API doesn't say which plans it used.
+const plansNotApplied = computed(() => {
+  const applied = output.value.annual.studentLoanPlansApplied
+  if (!submitted.value || !applied) return []
+  const sent = submitted.value.studentLoanPlans
+  return studentLoanPlans
+    .filter((plan) => sent.includes(plan.value) && !applied.includes(plan.value))
+    .map((plan) => plan.name)
 })
-
-const resultPeriod = computed(() => {
-  return input.value.period
-})
-const resultGrossPay = computed(() => {
-  return currencyFormatter(input.value.grossPay)
-})
-
-// Watch loan plan to copy it back into the input.
-watch(studentLoanPlan, (plan) => {
-  input.value.studentLoanPlan = plan
+const plansNotAppliedNote = computed(() => {
+  const names = plansNotApplied.value
+  return names.length === 1
+    ? `${names[0]} doesn't apply to the selected tax year, so it isn't included.`
+    : `${names.slice(0, -1).join(', ')} and ${names.at(-1)} don't apply to the selected tax year, so they aren't included.`
 })
 
 async function submitCalculation() {
-  const url = `${props.serviceRoot}/calculator/payslip`
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(input.value)
-  })
-  const result = await response.json()
+  const request: payslipInput = {
+    ...input.value,
+    // In form order rather than the order they were ticked.
+    studentLoanPlans: studentLoanPlans
+      .map((plan) => plan.value)
+      .filter((plan) => input.value.studentLoanPlans.includes(plan)),
+    benefitsInKind: Math.max(0, input.value.benefitsInKind || 0)
+  }
+  const result = await send(`${props.serviceRoot}/calculator/payslip`, request)
+  if (!result) return
   output.value = result
-  processed.value = true
+  submitted.value = request
   scrollToResults()
 }
 

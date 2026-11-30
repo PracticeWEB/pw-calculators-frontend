@@ -4,8 +4,8 @@ import type { VueWrapper } from '@vue/test-utils'
 export const SERVICE_ROOT = 'https://calculators.test'
 
 /** Replaces fetch with a mock that resolves to `result` as the JSON body. */
-export function mockFetch(result: unknown) {
-  const fetchMock = vi.fn().mockResolvedValue({ json: async () => result })
+export function mockFetch(result: unknown, { ok = true } = {}) {
+  const fetchMock = vi.fn().mockResolvedValue({ ok, json: async () => result })
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
 }

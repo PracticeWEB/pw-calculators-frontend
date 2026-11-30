@@ -41,12 +41,18 @@ Vat calculator component.
             </label>
           </div>
         </fieldset>
-        <button type="submit" class="pw-calc-button btn et_pb_button" part="pwcalculator-button">
+        <button
+          type="submit"
+          class="pw-calc-button btn et_pb_button"
+          part="pwcalculator-button"
+          :disabled="busy"
+        >
           Calculate
         </button>
       </form>
       <br />
-      <div class="pw-calc-output" v-if="processed">
+      <calculator-error v-if="failed" />
+      <div class="pw-calc-output" v-else-if="processed">
         <div class="pw-calc-output__wrapper flex flex-wrap">
           <dt class="pw-calc-output__item pw-calc-output__item--label">Net:</dt>
           <dd class="pw-calc-output__item pw-calc-output__item--value">
@@ -75,6 +81,8 @@ Vat calculator component.
 <script setup lang="ts">
 import currencyFormatter from '@/composables/CurrencyFormatter'
 import { computed, ref } from 'vue'
+import { hasNumbers, useCalculatorRequest } from '@/composables/CalculatorRequest'
+import CalculatorError from './CalculatorError.vue'
 
 // Define types.
 type VatInput = {
@@ -96,6 +104,9 @@ const input = ref<VatInput>({
 })
 const output = ref<VatOutput>({ gross: 0, net: 0, vat: 0 })
 const processed = ref(false)
+const { busy, failed, send } = useCalculatorRequest((body): body is VatOutput =>
+  hasNumbers(body, ['net', 'vat', 'gross'])
+)
 
 // Use computed prop to format the output values.
 const outputFormatted = computed(() => {
@@ -107,17 +118,8 @@ const outputFormatted = computed(() => {
 })
 
 async function submitCalculation() {
-  const url = `${props.serviceRoot}/calculator/vat`
-
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(input.value)
-  })
-
-  const result = await response.json()
+  const result = await send(`${props.serviceRoot}/calculator/vat`, input.value)
+  if (!result) return
   output.value = result
   processed.value = true
 }

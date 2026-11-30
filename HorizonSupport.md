@@ -96,10 +96,11 @@ To check a value is valid JSON before setting it, `wp @{sitealias} option get pw
 
 The calculators are built as webcomponents this means that you need to target the shadow dom.
 
-We currently define two parts to assist in styling 
+We currently define three parts to assist in styling 
 
 - pwcalculator : targets the top level div for the calculator
-- pwcalculator-button: targets the submit button
+- pwcalculator-button: targets the submit button (disabled while a calculation is running)
+- pwcalculator-error: targets the panel shown in place of the results when a calculation fails
 
 e.g the following will give a very ugly button colour combination.
 ```

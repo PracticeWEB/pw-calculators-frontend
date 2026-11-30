@@ -135,12 +135,18 @@ Property Taxes covers both Stamp Duty and Land  & Buildings Transaction Tax ( LB
             </label>
           </div>
         </fieldset>
-        <button type="submit" class="pw-calc-button btn et_pb_button" part="pwcalculator-button">
+        <button
+          type="submit"
+          class="pw-calc-button btn et_pb_button"
+          part="pwcalculator-button"
+          :disabled="busy"
+        >
           Calculate
         </button>
       </form>
       <br />
-      <div class="pw-calc-output" v-if="processed">
+      <calculator-error v-if="failed" />
+      <div class="pw-calc-output" v-else-if="processed">
         <div class="pw-calc-output__wrapper flex flex-wrap">
           <dt class="pw-calc-output__item pw-calc-output__item--label inline">{{ dutyName }}:</dt>
           <dd class="pw-calc-output__item pw-calc-output__item--value inline">
@@ -174,6 +180,8 @@ Property Taxes covers both Stamp Duty and Land  & Buildings Transaction Tax ( LB
 import { computed, ref, watch } from 'vue'
 import currencyFormatter from '@/composables/CurrencyFormatter'
 import { chooseDate, useDateOptions } from '@/composables/DateOptions'
+import { hasNumbers, useCalculatorRequest } from '@/composables/CalculatorRequest'
+import CalculatorError from './CalculatorError.vue'
 
 // Defne types.
 type propertyInput = {
@@ -237,6 +245,10 @@ watch(
 
 const output = ref<propertyOutput>({ duty: 0, secondHomeDuty: 0 })
 const processed = ref(false)
+// Only duty: non-residential results have no secondHomeDuty.
+const { busy, failed, send } = useCalculatorRequest((body): body is propertyOutput =>
+  hasNumbers(body, ['duty'])
+)
 
 const dutyName = computed(() => {
   let dutyName = 'Stamp Duty'
@@ -260,15 +272,8 @@ const outputFormatted = computed(() => {
 })
 
 async function submitCalculation() {
-  const url = `${props.serviceRoot}/calculator/propertytaxes`
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(input.value)
-  })
-  const result = await response.json()
+  const result = await send(`${props.serviceRoot}/calculator/propertytaxes`, input.value)
+  if (!result) return
   output.value = result
   processed.value = true
 }

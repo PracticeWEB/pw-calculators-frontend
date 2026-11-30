@@ -123,17 +123,18 @@ dl {
       width: 100%;
     }
   }
-  .form-item__wrapper--loan--two {
-    width: 100%;
-    flex-wrap: wrap;
-    .form-item {
-      width: 100%;
-      .form-item__label {
-        width: auto;
-        display: block;
-      }
+  .form-item__wrapper--checkboxes {
+    flex-direction: column;
+    .form-item__label {
+      display: block;
+      margin-bottom: 10px;
     }
   }
+}
+.form-item__help {
+  font-size: 0.9em;
+  color: #666666;
+  margin: 0 0 0.5rem;
 }
 .form-item__wrapper--year-selector {
   .form-item__label {
@@ -198,6 +199,10 @@ dl {
       margin: 0;
     }
   }
+  .pw-calc-output__notes {
+    padding: 0 1em;
+    font-size: 0.9em;
+  }
   .pw-calc-output__values-header {
     padding-top: 2em;
     text-align: center;
@@ -237,6 +242,19 @@ dl {
   justify-content: center;
 }
 // End of Output styles.
+
+// Start of Error styles.
+.pw-calc-error {
+  margin: 1rem 0;
+  padding: 1em;
+  border: 1px solid #e8c4c4;
+  border-left: 5px solid #b3261e;
+  background-color: #fdf3f3;
+  p {
+    margin: 0;
+  }
+}
+// End of Error styles.
 
 @media (min-width: 991px) {
   // Start of Global responsive styles.
@@ -289,13 +307,10 @@ dl {
         margin: 0 10px 10px 0;
       }
     }
-    .form-item__wrapper--loan--two {
-      .form-item {
-        width: 90%;
-        .form-item__label {
-          display: inline-block;
-          margin: 0 10px 10px 0;
-        }
+    .form-item__wrapper--checkboxes {
+      width: 90%;
+      .form-item__label--radio-spacing {
+        margin: 0 0 10px 0;
       }
     }
     .form-item__wrapper--year-selector {

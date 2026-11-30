@@ -6,6 +6,7 @@ import Vat from '@/components/Vat.ce.vue'
 
 const payslipOptions = {
   england: [
+    ['2027-04', '2027/28 Tax Year Calculation'],
     ['2026-04', '2026/27 Tax Year Calculation'],
     ['2025-04', '2025/26 Tax Year Calculation'],
     ['2024-04', '2024/25 Tax Year Calculation'],
@@ -13,6 +14,8 @@ const payslipOptions = {
     ['2023-04', '2023/24 Tax Year Calculation']
   ],
   scotland: [
+    // Provisional until the Scottish Budget is voted on (December 2026).
+    ['2027-04', '2027/28 Scottish Tax Year Calculation (provisional)'],
     ['2026-04', '2026/27 Scottish Tax Year Calculation'],
     ['2025-04', '2025/26 Scottish Tax Year Calculation'],
     ['2024-04', '2024/25 Scottish Tax Year Calculation']

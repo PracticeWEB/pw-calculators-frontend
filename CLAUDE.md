@@ -28,8 +28,9 @@ To check the built elements by hand, run `npm run build:elements` then `npm run 
 - **Components** live in `src/components/*.ce.vue`. The `.ce.vue` suffix makes `@vitejs/plugin-vue` inline the component's `<style>` into the shadow root when used via `defineCustomElement`. Each component imports `@/scss/globals.scss` (shared styles; `:host { all: inherit }` so the element inherits host-page styling).
 - **Element builds** are driven by `scripts/build-elements.ts` (run directly by Node, no config file per calculator). It holds the list of calculators and runs one Vite library build per name, because UMD can't have several entry points. The entry is `src/elements/{name}.ts`, which registers `pwcalculator-{name}` via `defineCustomElement`. Each build writes `{name}.umd.js`, which Horizon's PHP currently loads, and `{name}.iife.js`, a plain script that always runs. UMD defers to an AMD loader if the page has one, so IIFE is where the plugin should move. Keep producing both until the plugin has switched. The script sets `NODE_ENV=production` *before* dynamically importing Vite and the Vue plugin, because Vue's template compiler picks its dev or production build at load time. Adding a calculator means adding a component, an entry file and a name in that list.
 - **Backend**: components do no calculation themselves. They `POST` JSON input to `${serviceRoot}/calculator/{name}` and render the JSON response. `service-root` is a required attribute on every element.
+- **Requests** go through `useCalculatorRequest` (`src/composables/CalculatorRequest.ts`). It allows one request at a time (`busy` disables the submit button) and only accepts a response that passes the component's own result check. Horizon's WordPress proxy (`CalculatorProxyRouteController` in the plugin) answers 200 whatever the backend does, passing on its error body or `null`, so `response.ok` alone can't detect failure. The check should cover only the fields the results panel needs; other fields can be anything. On failure `failed` is set and `CalculatorError.vue` shows in place of the results.
 - **Attributes** (kebab-case on the tag, camelCase props): `service-root`; payslip and propertytaxes also take `option-data` (JSON date/tax-year options per region, first entry is default; see Gotchas) and `default-option`. Horizon populates `option-data` from the `pw_calculator_payslip_options` and `pw_calculator_propertytaxes_options` WordPress options. `HorizonSupport.md` covers their format and updating them with WP-CLI (`@{sitealias}` or `@all`).
-- **Styling hooks** for host pages: shadow parts `pwcalculator` (top-level div) and `pwcalculator-button` (submit button), targeted with `::part(...)`.
+- **Styling hooks** for host pages: shadow parts `pwcalculator` (top-level div), `pwcalculator-button` (submit button) and `pwcalculator-error` (error panel), targeted with `::part(...)`.
 - Currency output goes through `src/composables/CurrencyFormatter.ts` (en-GB, GBP).
 - `@` alias → `src/`.
 
@@ -38,7 +39,8 @@ To check the built elements by hand, run `npm run build:elements` then `npm run 
 1. `src/components/{Name}.ce.vue`: keep the `.ce.vue` suffix (styles go into the shadow root) and copy an existing calculator's conventions:
    - `@use '@/scss/globals.scss'` in the `<style lang="scss">` block.
    - `part="pwcalculator"` on the root element and `part="pwcalculator-button"` on the submit button.
-   - A required `serviceRoot` prop, with the form `POST`ing JSON to `${serviceRoot}/calculator/{name}`.
+   - A required `serviceRoot` prop, with the form sending JSON to `${serviceRoot}/calculator/{name}` through `useCalculatorRequest`, with a check that the response has the fields the results show.
+   - `:disabled="busy"` on the submit button, and `<calculator-error v-if="failed" />` before the results (`v-else-if`).
    - `currencyFormatter` for money values.
 2. `src/elements/{name}.ts`: `customElements.define('pwcalculator-{name}', defineCustomElement(Component))`.
 3. Add `{name}` to the `calculators` list in `scripts/build-elements.ts`.
