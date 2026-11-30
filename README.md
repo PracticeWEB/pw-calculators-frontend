@@ -1,46 +1,54 @@
 # pw-calculators
 
-This template should help get you started developing with Vue 3 in Vite.
+UK finance calculators (fuel cost, payslip, property taxes and VAT), built with Vue 3 and shipped as web components for the PracticeWEB Horizon WordPress sites.
 
-## Recommended IDE Setup
+Each calculator is a custom element, such as `<pwcalculator-payslip>`. The calculations happen in a separate calculator service: the element sends the form input as JSON to `{service-root}/calculator/{name}` and displays the response.
 
-[VSCode](https://code.visualstudio.com/) + [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur) + [TypeScript Vue Plugin (Volar)](https://marketplace.visualstudio.com/items?itemName=Vue.vscode-typescript-vue-plugin).
+See [HorizonSupport.md](HorizonSupport.md) for how the plugin loads the elements, the date options and how to update them with WP-CLI, and styling with `::part`.
 
-## Type Support for `.vue` Imports in TS
+## Setup
 
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [TypeScript Vue Plugin (Volar)](https://marketplace.visualstudio.com/items?itemName=Vue.vscode-typescript-vue-plugin) to make the TypeScript language service aware of `.vue` types.
-
-If the standalone TypeScript plugin doesn't feel fast enough to you, Volar has also implemented a [Take Over Mode](https://github.com/johnsoncodehk/volar/discussions/471#discussioncomment-1361669) that is more performant. You can enable it by the following steps:
-
-1. Disable the built-in TypeScript Extension
-    1) Run `Extensions: Show Built-in Extensions` from VSCode's command palette
-    2) Find `TypeScript and JavaScript Language Features`, right click and select `Disable (Workspace)`
-2. Reload the VSCode window by running `Developer: Reload Window` from the command palette.
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vitejs.dev/config/).
-
-## Project Setup
+Requires Node (version in `.nvmrc`) and npm.
 
 ```sh
-npm install
+nvm use
+npm ci
 ```
 
-### Compile and Hot-Reload for Development
+## Commands
 
-```sh
-npm run dev
+| Command | What it does |
+|---|---|
+| `npm run build:elements` | Builds the web components into `elements/{name}/` (`{name}.umd.js` and `{name}.iife.js`). This is what gets deployed. Pass names to build only some, e.g. `npm run build:elements -- payslip vat`. |
+| `npm run dev` | Dev server with hot reload. `/` renders all calculators as Vue components; `/demo/` loads the built elements as Horizon does. |
+| `npm test` | Runs the tests (Vitest). `npm run test:watch` re-runs on change. |
+| `npm run type-check` | Type-checks the app, the tests, and the build configs and scripts. |
+| `npm run lint` | ESLint, applying fixes. |
+| `npm run format` | Prettier on `src/`. |
+| `npm run build` | Type-checks and builds the dev app into `dist/`. Not deployed. |
+
+The dev app and the demo page expect the calculator service at `http://localhost:8080`. On the demo page, `?api=<url>` points it elsewhere, `?calc=payslip` shows a single calculator and `?format=iife` loads the IIFE files.
+
+## Project layout
+
+```
+src/components/{Name}.ce.vue   the calculators (.ce.vue puts their styles in the shadow root)
+src/elements/{name}.ts         registers each component as <pwcalculator-{name}>
+src/composables/               shared helpers (currency formatting, date options)
+scripts/build-elements.ts      builds every calculator listed in it
+demo/index.html                manual check of the built elements
+tests/                         build smoke test; unit and component tests are in src/**/__tests__/
 ```
 
-### Type-Check, Compile and Minify for Production
+## Deploying
 
-```sh
-npm run build
-```
+Run `npm run build:elements` and sync the `elements/` folder into the plugin's `elements/` folder. See [HorizonSupport.md](HorizonSupport.md).
 
-### Lint with [ESLint](https://eslint.org/)
+## Adding a calculator
 
-```sh
-npm run lint
-```
+1. Create the component in `src/components/{Name}.ce.vue`, following the existing calculators' conventions.
+2. Add `src/elements/{name}.ts` to register `<pwcalculator-{name}>`.
+3. Add `{name}` to the list in `scripts/build-elements.ts`.
+4. Add it to `src/App.vue` and `demo/index.html`, and add component tests.
+
+The plugin needs no code change. The calculator service needs a `/calculator/{name}` endpoint.
