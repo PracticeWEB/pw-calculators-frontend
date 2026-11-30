@@ -130,7 +130,7 @@
 import {ref, computed, watch, onMounted, nextTick} from "vue";
 import currencyFormatter from "@/composables/CurrencyFormatter";
 import type { Ref } from 'vue'
-// @ts-ignore
+// @ts-expect-error vue3-tabs-component ships typings but its package exports don't expose them.
 import {Tab, Tabs} from 'vue3-tabs-component';
 
 type payslipInput = {
