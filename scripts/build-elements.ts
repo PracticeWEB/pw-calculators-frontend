@@ -6,8 +6,12 @@
  *
  * Each calculator needs src/elements/{name}.ts, which registers the
  * pwcalculator-{name} custom element, and produces elements/{name}/{name}.umd.js.
- * UMD can't have several entry points in one build, so this runs one Vite
- * build per calculator.
+ *
+ * The output is an IIFE: a plain script that registers its element as soon as
+ * it runs. (UMD would hand itself to an AMD loader instead, if the page has one,
+ * and the element might never register.) The .umd.js name is kept because
+ * Horizon loads that path. IIFE can't have several entry points in one build,
+ * so this runs one Vite build per calculator.
  */
 import { fileURLToPath } from 'node:url'
 import type { InlineConfig } from 'vite'
@@ -43,9 +47,9 @@ function elementConfig(name: string): InlineConfig {
       lib: {
         entry: `src/elements/${name}.ts`,
         name: `pwcalculator_${name}`,
-        formats: ['umd'],
-        // WordPress won't accept .cjs, which Vite would otherwise use because
-        // package.json has "type": "module".
+        formats: ['iife'],
+        // The path Horizon loads (see the header comment). It must end in .js:
+        // WordPress won't accept other extensions such as .cjs.
         fileName: () => `${name}.umd.js`
       }
     }

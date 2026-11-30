@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Calculator elements demo</title>
+    <!--
+      Loads the built web components the way Horizon does: a plain <script> per
+      calculator, and the custom element tag with its attributes.
+
+        npm run build:elements
+        npm run dev                     then open /demo/
+
+      Query parameters:
+        api=<url>        service root (default http://localhost:8080)
+        calc=<names>     comma-separated calculators to show (default: all)
+                         e.g. ?calc=payslip loads only the payslip bundle
+    -->
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 0 auto;
+        max-width: 60rem;
+        padding: 1rem;
+      }
+      section {
+        border-top: 1px solid #ccc;
+        padding: 1rem 0;
+      }
+      .scenario {
+        color: #666;
+        font-size: 0.9rem;
+      }
+      .error {
+        color: #b00;
+      }
+
+      /* Styling hooks exposed by the components (see HorizonSupport.md). */
+      ::part(pwcalculator) {
+        background-color: #f4f4f4;
+        padding: 0.5rem;
+      }
+      ::part(pwcalculator-button) {
+        padding: 0.5em 1em;
+        background-color: #2b5797;
+        color: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Calculator elements demo</h1>
+    <p id="config"></p>
+    <main id="calculators"></main>
+
+    <script>
+      const params = new URLSearchParams(location.search)
+      const api = params.get('api') || 'http://localhost:8080'
+      const only = params.get('calc')?.split(',').filter(Boolean)
+
+      // Each scenario renders one element. optionData is passed through
+      // JSON.stringify into the option-data attribute, as Horizon does.
+      const scenarios = [
+        { calc: 'fuelcost', label: 'Fuel cost' },
+        { calc: 'vat', label: 'VAT' },
+        { calc: 'payslip', label: 'Payslip: no option-data (component default)' },
+        {
+          calc: 'payslip',
+          label: 'Payslip: legacy flat option-data (applied to every region)',
+          optionData: [
+            ['2022-07', '2022/23 Tax Year Calculation (from July)'],
+            ['2022-04', '2022/23 Tax Year Calculation (April to July)'],
+            ['2021', '2021/22 Tax Year Calculation']
+          ]
+        },
+        {
+          calc: 'payslip',
+          label: 'Payslip: region-keyed option-data',
+          optionData: {
+            england: [['2025-04', '2025/2026 Tax year']],
+            scotland: [
+              ['2022-07', '2022/23 Tax Year Calculation (from July)'],
+              ['2022-04', '2022/23 Tax Year Calculation (April to July)'],
+              ['2021', '2021/22 Tax Year Calculation']
+            ]
+          }
+        },
+        { calc: 'propertytaxes', label: 'Property taxes: no option-data (component default)' },
+        {
+          calc: 'propertytaxes',
+          label: 'Property taxes: legacy flat option-data (applied to every region)',
+          optionData: [
+            ['2021-10', 'From 1st October 2021'],
+            ['2021-07', '1st July 2021 to 30th September 2021'],
+            ['2021', '1st April 2021 to 30th June 2021'],
+            ['2020', '8th July 2020 to 31st March 2021']
+          ]
+        }
+      ].filter((s) => !only || only.includes(s.calc))
+
+      document.getElementById('config').textContent =
+        `Service root: ${api}` + (only ? ` · Showing: ${only.join(', ')}` : '')
+
+      const main = document.getElementById('calculators')
+      for (const { calc, label, optionData } of scenarios) {
+        const section = document.createElement('section')
+        const heading = document.createElement('p')
+        heading.className = 'scenario'
+        heading.textContent = label
+        const element = document.createElement(`pwcalculator-${calc}`)
+        element.setAttribute('service-root', api)
+        if (optionData) element.setAttribute('option-data', JSON.stringify(optionData))
+        section.append(heading, element)
+        main.append(section)
+      }
+
+      // Load each needed bundle once, as a classic script like wp_enqueue_script.
+      // Elements created above upgrade when their bundle registers the tag.
+      for (const calc of new Set(scenarios.map((s) => s.calc))) {
+        const script = document.createElement('script')
+        script.src = `/elements/${calc}/${calc}.umd.js`
+        script.onerror = () => {
+          const error = document.createElement('p')
+          error.className = 'error'
+          error.textContent = `Couldn't load ${script.src}. Run "npm run build:elements" first.`
+          main.prepend(error)
+        }
+        document.head.append(script)
+      }
+    </script>
+  </body>

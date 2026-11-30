@@ -78,3 +78,7 @@ For more info see
 - https://developer.mozilla.org/en-US/docs/Web/CSS/::part
 
 
+
+**Checking the built elements**
+
+`demo/index.html` loads the built bundles the same way Horizon does. Run `npm run build:elements` and `npm run dev`, then open `/demo/`. Add `?api=<service root>` to use a different backend and `?calc=payslip` to load a single calculator.

@@ -16,17 +16,29 @@ Package manager is npm (`package-lock.json`); Node version is pinned in `.nvmrc`
 - `npm run lint` — ESLint with `--fix`. `npm run format` — Prettier on `src/`.
 - `npm run build:elements` — **the real deliverable**: builds every calculator into `elements/{name}/{name}.umd.js`. Build some with `npm run build:elements -- payslip vat`.
 
-There is no test suite. Manual testing of built elements uses `element-test*.html` at the repo root (open after `build:elements`, served from the repo root).
+There is no test suite yet. To check the built elements by hand, run `npm run build:elements` then `npm run dev` and open `/demo/`. It loads each bundle as a classic script, as Horizon does, and covers both `option-data` formats. Use `?api=<service root>` to point at another backend (don't commit staging or production hostnames) and `?calc=payslip,vat` to load only some calculators.
 
 ## Architecture
 
 - **Components** live in `src/components/*.ce.vue`. The `.ce.vue` suffix makes `@vitejs/plugin-vue` inline the component's `<style>` into the shadow root when used via `defineCustomElement`. Each component imports `@/scss/globals.scss` (shared styles; `:host { all: inherit }` so the element inherits host-page styling).
-- **Element builds** are driven by `scripts/build-elements.ts` (run directly by Node, no config file per calculator). It holds the list of calculators and runs one Vite library build per name, because UMD can't have several entry points. The entry is `src/elements/{name}.ts`, which registers `pwcalculator-{name}` via `defineCustomElement`. Output is UMD only, named `.umd.js` because WordPress rejects the `.cjs` Vite would otherwise use. The script sets `NODE_ENV=production` *before* dynamically importing Vite and the Vue plugin, because Vue's template compiler picks its dev or production build at load time. Adding a calculator means adding a component, an entry file and a name in that list.
+- **Element builds** are driven by `scripts/build-elements.ts` (run directly by Node, no config file per calculator). It holds the list of calculators and runs one Vite library build per name, because UMD can't have several entry points. The entry is `src/elements/{name}.ts`, which registers `pwcalculator-{name}` via `defineCustomElement`. Output is an IIFE: a plain script that registers its tag when it runs. It isn't UMD, because UMD defers to an AMD loader if the page has one. The file is named `{name}.umd.js` because that's the path Horizon's PHP loads. The script sets `NODE_ENV=production` *before* dynamically importing Vite and the Vue plugin, because Vue's template compiler picks its dev or production build at load time. Adding a calculator means adding a component, an entry file and a name in that list.
 - **Backend**: components do no calculation themselves. They `POST` JSON input to `${serviceRoot}/calculator/{name}` and render the JSON response. `service-root` is a required attribute on every element.
 - **Attributes** (kebab-case on the tag, camelCase props): `service-root`; payslip and propertytaxes also take `option-data` (JSON date/tax-year options per region, first entry is default; see Gotchas) and `default-option`. Horizon populates `option-data` from WordPress options (e.g. `pw_calculator_payslip_options`).
 - **Styling hooks** for host pages: shadow parts `pwcalculator` (top-level div) and `pwcalculator-button` (submit button), targeted with `::part(...)`.
 - Currency output goes through `src/composables/CurrencyFormatter.ts` (en-GB, GBP).
 - `@` alias → `src/`.
+
+## Adding a calculator
+
+1. `src/components/{Name}.ce.vue`: keep the `.ce.vue` suffix (styles go into the shadow root) and copy an existing calculator's conventions:
+   - `@use '@/scss/globals.scss'` in the `<style lang="scss">` block.
+   - `part="pwcalculator"` on the root element and `part="pwcalculator-button"` on the submit button.
+   - A required `serviceRoot` prop, with the form `POST`ing JSON to `${serviceRoot}/calculator/{name}`.
+   - `currencyFormatter` for money values.
+2. `src/elements/{name}.ts`: `customElements.define('pwcalculator-{name}', defineCustomElement(Component))`.
+3. Add `{name}` to the `calculators` list in `scripts/build-elements.ts`.
+4. Add it to `src/App.vue` (dev server) and to the scenarios in `demo/index.html`.
+5. Horizon needs no code change: its PHP loads `elements/{name}/{name}.umd.js`, renders `<pwcalculator-{name}>` and passes the `pw_calculator_{name}_options` WordPress option as `option-data` if it's set. The backend needs the `/calculator/{name}` endpoint.
 
 ## Gotchas
 
