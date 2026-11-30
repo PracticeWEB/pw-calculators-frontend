@@ -53,3 +53,4 @@ To check the built elements by hand, run `npm run build:elements` then `npm run 
 - `elements/` and `dist/` are build output and git-ignored; `elements/` is synced manually into the `practiceweb-calculators/elements/` folder of the Horizon project.
 - Prettier style: no semicolons, single quotes, 2-space indent, width 100, no trailing commas (not consistently applied to existing components).
 - Date keys aren't validated by the backend, by design: it builds each calculation's config by merging JSON files by date and region, so any key resolves to a config. An unrecognised key is not an error condition, and component code shouldn't treat it as one.
+- `package.json` `overrides` moves `js-beautify`'s `glob` and `editorconfig` to patched majors. `js-beautify` comes in through `@vue/test-utils`, and only its CLI uses those two packages. Remove the override once `js-beautify` updates them itself.

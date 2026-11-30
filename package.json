@@ -42,5 +42,11 @@
     "@parcel/watcher": false,
     "esbuild": false,
     "fsevents": false
+  },
+  "overrides": {
+    "js-beautify": {
+      "glob": "^15.0.0",
+      "editorconfig": "^4.0.2"
+    }
   }
 }
