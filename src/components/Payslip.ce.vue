@@ -269,7 +269,7 @@
               </dd>
               <template v-if="output[tabkey].postgraduateLoanDeduction > 0">
                 <dt class="pw-calc-output__item pw-calc-output__item--label">
-                  Postgraduate Loan Deduction:
+                  Plan 3 (Postgraduate Loan) Deduction:
                 </dt>
                 <dd class="pw-calc-output__item pw-calc-output__item--value">
                   {{ outputFormatted[tabkey]['postgraduateLoanDeduction'] }}
@@ -399,7 +399,7 @@ const studentLoanPlans = [
     name: 'Plan 3',
     detail: "Postgraduate Loan for a master's or doctorate, England or Wales"
   },
-  { value: 'plan4', name: 'Plan 4', detail: 'Scotland' },
+  { value: 'plan4', name: 'Plan 4', detail: 'Scotland, including postgraduate loans' },
   {
     value: 'plan5',
     name: 'Plan 5',

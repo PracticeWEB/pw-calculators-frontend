@@ -165,7 +165,7 @@ describe('Payslip student loans', () => {
     await tickPlans(wrapper, ['plan3'])
     await submit(wrapper)
 
-    expect(breakdown(wrapper)).toContain('Postgraduate Loan Deduction:')
+    expect(breakdown(wrapper)).toContain('Plan 3 (Postgraduate Loan) Deduction:')
     expect(breakdown(wrapper)).toContain('£540')
     expect(wrapper.find('.pw-calc-output__notes').text()).toBe('')
   })
