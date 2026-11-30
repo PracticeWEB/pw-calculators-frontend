@@ -37,20 +37,11 @@ export default defineConfig({
         }),
     ],
     define: {
-        'process.env': {
-            "NODE_ENV" : process.env.NODE_ENV
-        }
+        'process.env.NODE_ENV': JSON.stringify('production')
     },
     resolve: {
         alias: {
             '@': fileURLToPath(new URL('./src', import.meta.url))
-        }
-    },
-    css: {
-        preprocessorOptions: {
-            scss: {
-                api: 'modern-compiler'
-            }
         }
     }
 })
