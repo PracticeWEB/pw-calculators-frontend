@@ -63,9 +63,24 @@ export function parseDateOptions(
   return {}
 }
 
-/** The date to preselect: `default-option` if given, otherwise the first option. */
-export function defaultDate(options: DateOption[], defaultOption?: string): string {
-  return defaultOption || options[0]?.[0] || ''
+/**
+ * The date that should be selected from `options`: the current one if it is
+ * still offered, otherwise `default-option` if that is offered, otherwise the
+ * first option. With no options it gives '', which the service treats as no
+ * date (only the default and region rates apply).
+ *
+ * Call it whenever the options change (e.g. on a region switch) so the form
+ * never submits a date that has no button.
+ */
+export function chooseDate(
+  options: DateOption[],
+  current?: string,
+  defaultOption?: string
+): string {
+  const offered = (key?: string) => !!key && options.some(([k]) => k === key)
+  if (offered(current)) return current!
+  if (offered(defaultOption)) return defaultOption!
+  return options[0]?.[0] ?? ''
 }
 
 /**

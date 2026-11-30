@@ -111,6 +111,7 @@ describe('Payslip submit', () => {
     expect(body).toMatchObject({
       grossPay: 25000,
       region: 'scotland',
+      date: '2025-04-sco',
       period: 'annual',
       studentLoanPlan: 'none'
     })

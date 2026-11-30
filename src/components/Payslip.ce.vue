@@ -304,7 +304,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import currencyFormatter from '@/composables/CurrencyFormatter'
-import { defaultDate, useDateOptions } from '@/composables/DateOptions'
+import { chooseDate, useDateOptions } from '@/composables/DateOptions'
 // @ts-expect-error vue3-tabs-component ships typings but its package exports don't expose them.
 import { Tab, Tabs } from 'vue3-tabs-component'
 
@@ -379,7 +379,14 @@ const { dateOptions } = useDateOptions(
   () => input.value.region,
   ['england', 'wales', 'scotland']
 )
-input.value.date = defaultDate(dateOptions.value, props.defaultOption)
+// Keep the selected date one of the region's buttons.
+watch(
+  dateOptions,
+  (options) => {
+    input.value.date = chooseDate(options, input.value.date, props.defaultOption)
+  },
+  { immediate: true }
+)
 
 const tabNames = {
   annual: 'Annually',

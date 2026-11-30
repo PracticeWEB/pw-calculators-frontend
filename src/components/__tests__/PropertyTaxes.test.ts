@@ -58,7 +58,58 @@ describe('PropertyTaxes', () => {
       selected: 'From October 2021'
     })
   })
+})
 
+describe('PropertyTaxes date on region change', () => {
+  // As in demo/index.html: Wales and Scotland have no 2025-04 change.
+  const SHARED_KEYS = JSON.stringify({
+    england: [
+      ['2025-04', 'England from April 2025'],
+      ['2024-11', 'England from October 2024']
+    ],
+    wales: [['2024-11', 'Wales from October 2024']],
+    scotland: [['2024-11', 'Scotland from December 2024']]
+  })
+
+  const submittedDate = async (wrapper: ReturnType<typeof mountPropertyTaxes>) => {
+    const fetchMock = mockFetch({ duty: 0, secondHomeDuty: 0 })
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    return sentRequest(fetchMock).body.date
+  }
+
+  it('moves to the new region’s first date when the selected one is not offered', async () => {
+    const wrapper = mountPropertyTaxes({ optionData: SHARED_KEYS })
+    await selectRegion(wrapper, 'wales')
+    expect(dateButtons(wrapper).selected).toBe('Wales from October 2024')
+    expect(await submittedDate(wrapper)).toBe('2024-11')
+  })
+
+  it('keeps the selected date when the new region offers it', async () => {
+    const wrapper = mountPropertyTaxes({ optionData: SHARED_KEYS })
+    await wrapper.find('input[value="2024-11"]').setValue()
+    await selectRegion(wrapper, 'scotland')
+    expect(dateButtons(wrapper).selected).toBe('Scotland from December 2024')
+    expect(await submittedDate(wrapper)).toBe('2024-11')
+  })
+
+  it('ignores a default-option that is not offered', async () => {
+    const wrapper = mountPropertyTaxes({ optionData: SHARED_KEYS, defaultOption: '2019' })
+    expect(dateButtons(wrapper).selected).toBe('England from April 2025')
+    expect(await submittedDate(wrapper)).toBe('2025-04')
+  })
+
+  it('sends no date for a region with no options', async () => {
+    const wrapper = mountPropertyTaxes({
+      optionData: JSON.stringify({ england: [['2025-04', 'England from April 2025']] })
+    })
+    await selectRegion(wrapper, 'scotland')
+    expect(dateButtons(wrapper).labels).toEqual([])
+    expect(await submittedDate(wrapper)).toBe('')
+  })
+})
+
+describe('PropertyTaxes submit', () => {
   it('posts the input and shows second home duty only when there is some', async () => {
     const fetchMock = mockFetch({ duty: 12500, secondHomeDuty: 0 })
     const wrapper = mountPropertyTaxes({ optionData: BY_REGION })
@@ -70,7 +121,12 @@ describe('PropertyTaxes', () => {
 
     const { url, body } = sentRequest(fetchMock)
     expect(url).toBe(`${SERVICE_ROOT}/calculator/propertytaxes`)
-    expect(body).toMatchObject({ region: 'wales', propertyValue: 300000, type: 'residential' })
+    expect(body).toMatchObject({
+      region: 'wales',
+      date: '2025-04-w',
+      propertyValue: 300000,
+      type: 'residential'
+    })
 
     const output = wrapper.find('.pw-calc-output')
     expect(output.text()).toContain('Land Transaction Tax:')

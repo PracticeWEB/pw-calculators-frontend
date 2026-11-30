@@ -171,9 +171,9 @@ Property Taxes covers both Stamp Duty and Land  & Buildings Transaction Tax ( LB
   </div>
 </template>
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import currencyFormatter from '@/composables/CurrencyFormatter'
-import { defaultDate, useDateOptions } from '@/composables/DateOptions'
+import { chooseDate, useDateOptions } from '@/composables/DateOptions'
 
 // Defne types.
 type propertyInput = {
@@ -181,7 +181,7 @@ type propertyInput = {
   type: string
   propertyValue: number
   firstTime: string
-  date: number | string
+  date: string
 }
 type propertyOutput = {
   duty: number
@@ -226,7 +226,14 @@ const { dateOptions } = useDateOptions(
   () => input.value.region,
   ['england', 'wales', 'scotland']
 )
-input.value.date = defaultDate(dateOptions.value, props.defaultOption)
+// Keep the selected date one of the region's buttons.
+watch(
+  dateOptions,
+  (options) => {
+    input.value.date = chooseDate(options, input.value.date, props.defaultOption)
+  },
+  { immediate: true }
+)
 
 const output = ref<propertyOutput>({ duty: 0, secondHomeDuty: 0 })
 const processed = ref(false)

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, ref } from 'vue'
-import { defaultDate, parseDateOptions, useDateOptions } from '../DateOptions'
+import { chooseDate, parseDateOptions, useDateOptions } from '../DateOptions'
 
 const REGIONS = ['england', 'wales', 'scotland']
 
@@ -76,22 +76,28 @@ describe('parseDateOptions', () => {
   })
 })
 
-describe('defaultDate', () => {
+describe('chooseDate', () => {
   const options: [string, string][] = [
     ['2022-07', 'From July'],
     ['2021', '2021/22']
   ]
 
-  it('uses default-option when given', () => {
-    expect(defaultDate(options, '2021')).toBe('2021')
+  it('keeps the current date when it is still offered', () => {
+    expect(chooseDate(options, '2021', '2022-07')).toBe('2021')
   })
 
-  it('falls back to the first option', () => {
-    expect(defaultDate(options)).toBe('2022-07')
+  it('uses default-option when the current date is not offered', () => {
+    expect(chooseDate(options, '2025-04', '2021')).toBe('2021')
+    expect(chooseDate(options, '', '2021')).toBe('2021')
+  })
+
+  it('falls back to the first option when default-option is missing or not offered', () => {
+    expect(chooseDate(options)).toBe('2022-07')
+    expect(chooseDate(options, '2025-04', '2019')).toBe('2022-07')
   })
 
   it('gives an empty string when there are no options', () => {
-    expect(defaultDate([])).toBe('')
+    expect(chooseDate([], '2021', '2021')).toBe('')
   })
 })
 
