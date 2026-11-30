@@ -65,10 +65,31 @@
         { calc: 'fuelcost', label: 'Fuel cost' },
         { calc: 'vat', label: 'VAT' },
         {
+          // Region-keyed format: each region lists its own dates and labels.
+          // Payslip only has england (England, Wales and Northern Ireland) and
+          // scotland. Same example data as src/App.vue.
+          calc: 'payslip',
+          label: 'Payslip: region-keyed (switch region to compare)',
+          optionData: {
+            england: [
+              ['2026-04', '2026/27 Tax Year Calculation'],
+              ['2025-04', '2025/26 Tax Year Calculation'],
+              ['2024-04', '2024/25 Tax Year Calculation'],
+              ['2024-01', '2023/24 Tax Year Calculation (from Jan NI change)'],
+              ['2023-04', '2023/24 Tax Year Calculation']
+            ],
+            scotland: [
+              ['2026-04', '2026/27 Scottish Tax Year Calculation'],
+              ['2025-04', '2025/26 Scottish Tax Year Calculation'],
+              ['2024-04', '2024/25 Scottish Tax Year Calculation']
+            ]
+          }
+        },
+        {
           // pw_calculator_payslip_options as set in WordPress (2026-11). Also
           // the component's default when no option-data is passed.
           calc: 'payslip',
-          label: 'Payslip: live WordPress option (flat format, applies to every region)',
+          label: 'Payslip: live WordPress option (legacy flat format, applies to every region)',
           optionData: [
             ['2026-04', '2026/27 Tax Year Calculation'],
             ['2025-04', '2025/26 Tax Year Calculation'],
@@ -78,26 +99,11 @@
           ]
         },
         {
-          // pw_calculator_propertytaxes_options as set in WordPress (2026-11).
-          // Also the component's default when no option-data is passed.
+          // Region-keyed format: each region lists only the changes that apply
+          // to it, with its own effective dates. Keys are shared across regions,
+          // matching the rate files' naming. Same example data as src/App.vue.
           calc: 'propertytaxes',
-          label: 'Property taxes: live WordPress option (flat format, applies to every region)',
-          optionData: [
-            ['2025-04', 'From April 2025: England only'],
-            [
-              '2024-11',
-              'From late 2024: England - 2024-10-31 / Wales - 2024-10-31 / Scotland - 2024-12-05'
-            ],
-            ['2022-09', 'From late 2022: England - 2022-09/ Wales 2022-10/ Scotland 2022-12'],
-            ['2021-10', 'From 1st October 2021']
-          ]
-        },
-        {
-          // The same choices in the region-keyed format: each region lists only
-          // the changes that apply to it, with its own effective dates. Keys are
-          // shared across regions, matching the rate files' naming.
-          calc: 'propertytaxes',
-          label: 'Property taxes: region-keyed example (switch region to compare)',
+          label: 'Property taxes: region-keyed (switch region to compare)',
           optionData: {
             england: [
               ['2025-04', 'From 1 April 2025'],
@@ -116,6 +122,22 @@
               ['2021-10', 'From 1st October 2021']
             ]
           }
+        },
+        {
+          // pw_calculator_propertytaxes_options as set in WordPress (2026-11).
+          // Also the component's default when no option-data is passed.
+          calc: 'propertytaxes',
+          label:
+            'Property taxes: live WordPress option (legacy flat format, applies to every region)',
+          optionData: [
+            ['2025-04', 'From April 2025: England only'],
+            [
+              '2024-11',
+              'From late 2024: England - 2024-10-31 / Wales - 2024-10-31 / Scotland - 2024-12-05'
+            ],
+            ['2022-09', 'From late 2022: England - 2022-09/ Wales 2022-10/ Scotland 2022-12'],
+            ['2021-10', 'From 1st October 2021']
+          ]
         }
       ].filter((s) => !only || only.includes(s.calc))
 
